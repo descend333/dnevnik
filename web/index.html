@@ -20,41 +20,14 @@
     (function () {
       try {
         var saved = JSON.parse(localStorage.getItem('schoolDiary.settings.v1') || '{}');
-        var appearance = JSON.parse(localStorage.getItem('schoolDiary.appearance.v1') || 'null');
-        if (!appearance || typeof appearance !== 'object') appearance = {};
-        var validSeasons = ['none', 'winter', 'holiday', 'night'];
-        var season = validSeasons.indexOf(appearance.season) >= 0
-          ? appearance.season
-          : saved && saved.newYear === true ? 'holiday' : 'none';
         var theme = saved && (saved.theme === 'dark' || saved.theme === 'glass') ? saved.theme : 'light';
-        if (season === 'night') theme = 'dark';
         var root = document.documentElement;
         root.dataset.theme = theme;
-        root.dataset.season = season;
-        root.dataset.iconStyle = appearance.iconStyle === 'fill' ? 'fill' : 'outline';
-        root.dataset.glassTone = appearance.glassTone === 'light' ? 'light' : 'dark';
         if (saved && saved.wallpaperDim !== undefined && saved.wallpaperDim !== null) {
           var dim = Number(saved.wallpaperDim);
           if (isFinite(dim)) root.style.setProperty('--wallpaper-dim', String(Math.max(0, Math.min(70, Math.round(dim)))));
         }
-        if (season === 'holiday') root.classList.add('new-year');
-        if (season === 'night') root.classList.add('season-night');
-        if (appearance.glassBlur !== undefined) {
-          var blur = Number(appearance.glassBlur);
-          if (isFinite(blur)) root.style.setProperty('--glass-blur', String(Math.max(0, Math.min(40, Math.round(blur)))) + 'px');
-        }
-        if (appearance.glassTransparency !== undefined) {
-          var transparency = Number(appearance.glassTransparency);
-          if (isFinite(transparency)) {
-            var clamped = Math.max(0, Math.min(100, Math.round(transparency)));
-            root.style.setProperty('--glass-alpha', String(Math.round((0.49 - clamped * 0.0045) * 1000) / 1000));
-          }
-        }
-        if (appearance.glassVeil !== undefined) {
-          var veil = Number(appearance.glassVeil);
-          if (isFinite(veil)) root.style.setProperty('--glass-veil', String(Math.max(0, Math.min(70, Math.round(veil))) / 100));
-        }
-        if (appearance.profile && appearance.profile.hideName === true) root.classList.add('profile-hidden');
+        if (saved && saved.newYear === true) root.classList.add('new-year');
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) {
           meta.setAttribute('content', theme === 'dark' ? '#0b1119' : theme === 'glass' ? '#0b1324' : '#F2F3F7');
@@ -96,10 +69,10 @@
     <header class="topbar">
       <div class="topbar-inner app-header">
         <div class="profile">
-          <span class="avatar" id="profile-avatar" aria-hidden="true"><img id="profile-avatar-img" alt="" hidden><span class="avatar-initials">МШ</span></span>
+          <span class="avatar" aria-hidden="true"><span class="avatar-initials">МШ</span></span>
           <span class="profile-text">
-            <span class="profile-name" id="profile-name">Моя школа</span>
-            <span class="profile-sub" id="profile-sub">Ученик</span>
+            <span class="profile-name">Моя школа</span>
+            <span class="profile-sub">Ученик</span>
           </span>
         </div>
         <div class="header-actions">
@@ -108,7 +81,7 @@
             <span class="status-text">Загрузка…</span>
           </span>
           <button class="bell-btn" type="button" id="bell-btn" aria-label="События и уведомления">
-            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             <span class="bell-dot" id="bell-dot" hidden></span>
           </button>
         </div>
@@ -121,25 +94,25 @@
       <div class="tabbar-inner">
         <button class="tab is-active" type="button" data-tab="schedule" aria-current="page">
           <span class="tab-icon" aria-hidden="true">
-            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9.5h18M3 15h18M9 4v17"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9.5h18M3 15h18M9 4v17"/></svg>
           </span>
           <span class="tab-label">Расписание</span>
         </button>
         <button class="tab" type="button" data-tab="homework">
           <span class="tab-icon" aria-hidden="true">
-            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17.5" rx="2.5"/><path d="M9 4.5V3.5h6v1"/><path d="m8.8 11.2 2.1 2.1 4.2-4.2"/><path d="M9 17.5h6"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17.5" rx="2.5"/><path d="M9 4.5V3.5h6v1"/><path d="m8.8 11.2 2.1 2.1 4.2-4.2"/><path d="M9 17.5h6"/></svg>
           </span>
           <span class="tab-label">ДЗ</span>
         </button>
         <button class="tab" type="button" data-tab="events">
           <span class="tab-icon" aria-hidden="true">
-            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           </span>
           <span class="tab-label">События</span>
         </button>
         <button class="tab" type="button" data-tab="settings">
           <span class="tab-icon" aria-hidden="true">
-            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
           </span>
           <span class="tab-label">Настройки</span>
         </button>
@@ -151,7 +124,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <input type="file" id="import-input" accept=".json,application/json" hidden>
   <input type="file" id="wallpaper-input" accept="image/*" hidden>
-  <input type="file" id="avatar-input" accept="image/*" hidden>
 
   <noscript>
     <div class="noscript">Для работы дневника включите JavaScript в браузере.</div>
