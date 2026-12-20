@@ -1,0 +1,17 @@
+# Секреты и сырые ответы API — никогда не коммитить
+.env
+sync/.env
+raw_response.json
+sync/raw_response.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

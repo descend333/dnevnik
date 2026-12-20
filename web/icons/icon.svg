@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Школьный дневник">
+  <rect width="512" height="512" rx="112" fill="#2563eb"/>
+  <rect x="144" y="118" width="224" height="276" rx="24" fill="#ffffff"/>
+  <rect x="176" y="136" width="14" height="240" rx="7" fill="#2563eb"/>
+  <rect x="216" y="176" width="108" height="14" rx="7" fill="#c7dcff"/>
+  <rect x="216" y="232" width="108" height="14" rx="7" fill="#c7dcff"/>
+  <rect x="216" y="288" width="108" height="14" rx="7" fill="#c7dcff"/>
+  <path d="M292 118h52v116l-26-20-26 20z" fill="#2563eb"/>
+</svg>
