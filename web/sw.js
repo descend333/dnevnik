@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const VERSION = 'v1.2.0';
+const VERSION = 'v1.3.0';
 const CACHE_NAME = `school-diary-${VERSION}`;
 const SCOPE = self.registration.scope;
 
