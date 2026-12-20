@@ -8,12 +8,12 @@
     local: 'schoolDiary.local.v1',
     settings: 'schoolDiary.settings.v1'
   };
-  const TAB_IDS = ['today', 'schedule', 'homework', 'settings'];
+  const TAB_IDS = ['schedule', 'homework', 'events', 'settings'];
   const MAX_LENGTH = { room: 40, theme: 160, note: 600 };
   const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
   const MAX_WALLPAPER_BYTES = 15 * 1024 * 1024;
   const THEME_IDS = ['light', 'dark', 'glass'];
-  const THEME_COLORS = { light: '#ffffff', dark: '#0b1119', glass: '#0b1324' };
+  const THEME_COLORS = { light: '#F2F3F7', dark: '#0b1119', glass: '#0b1324' };
   const WALLPAPER_DIM_DEFAULT = 35;
   const WALLPAPER_DIM_MAX = 70;
   const WALLPAPER_DB_NAME = 'schoolDiaryAppearance';
@@ -21,6 +21,11 @@
   const WALLPAPER_STORE = 'wallpapers';
   const WALLPAPER_RECORD_ID = 'current';
 
+  const MONTHS_NOM = [
+    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+  ];
+  const WEEKDAY_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
   const MONTHS_GEN = [
     'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
     'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
@@ -51,6 +56,7 @@
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
     chevronLeft: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
     chevronRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
+    chevronDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
     refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
     upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg>',
@@ -60,7 +66,12 @@
     file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/></svg>',
     phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10.5 18h3"/></svg>',
     image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/></svg>',
-    sparkle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 16l.7 2.1L22 19l-2.3.9L19 22l-.7-2.1L16 19l2.3-.9Z"/></svg>'
+    sparkle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 16l.7 2.1L22 19l-2.3.9L19 22l-.7-2.1L16 19l2.3-.9Z"/></svg>',
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5.5h4V20"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.8 7.2-4.4M8.4 13.2l7.2 4.4"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',
+    runner: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15" cy="4.5" r="1.9"/><path d="m13.2 8.2-3.4 2.1 1.4 3.2-3.1 2.4"/><path d="m12.8 9.6 2.7 2.2 2.9-.4"/><path d="m11.2 13.5 2.9 2.4-.9 3.8"/><path d="m9.6 15.7-2.9 3.4"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>'
   };
 
   const els = {};
@@ -81,9 +92,13 @@
     local: { homeworkDone: {}, lessonEdits: {} },
     settings: { theme: 'light', wallpaperDim: WALLPAPER_DIM_DEFAULT, newYear: false },
     wallpaper: { supported: true, loaded: false, busy: false, url: '', name: '', size: 0, error: '' },
-    tab: 'today',
+    tab: 'schedule',
     weekStart: null,
+    selectedDate: null,
+    hwWeekStart: null,
     hwFilter: 'todo',
+    menu: null,
+    monthPicker: null,
     renderedDay: null
   };
 
@@ -655,66 +670,7 @@
           )
         : null
     );
-    return h('div', { class: 'today-view' }, content);
-  }
-
-  function renderLessonList(lessons, options = {}) {
-    const list = h('div', { class: `lesson-list${options.flat ? ' is-flat' : ''}` });
-    lessons.forEach((lesson, index) => {
-      list.append(renderLessonCard(lesson, index + 1));
-    });
-    return list;
-  }
-
-  function renderLessonCard(lesson, number) {
-    const edited = lesson.edited === true;
-    const metaParts = [];
-    if (lesson.room) metaParts.push(`каб. ${lesson.room}`);
-    if (lesson.teacher) metaParts.push(lesson.teacher);
-    const editLabel = `Редактировать урок: ${lesson.subject}, ${lesson.start || 'время не указано'}`;
-
-    return h(
-      'article',
-      { class: `lesson-card${edited ? ' is-edited' : ''}` },
-      h(
-        'div',
-        { class: 'lesson-time' },
-        h('strong', null, lesson.start || '—'),
-        lesson.end ? h('span', null, lesson.end) : null
-      ),
-      h(
-        'div',
-        { class: 'lesson-body' },
-        h(
-          'div',
-          { class: 'lesson-title-row' },
-          h('span', { class: 'lesson-num', 'aria-hidden': 'true' }, String(number)),
-          h('h3', { class: 'lesson-subject' }, lesson.subject),
-          edited ? h('span', { class: 'badge-edited' }, 'изменено') : null
-        ),
-        metaParts.length ? h('p', { class: 'lesson-meta' }, metaParts.join(' · ')) : null,
-        lesson.theme ? h('p', { class: 'lesson-theme' }, lesson.theme) : null,
-        lesson.note
-          ? h(
-              'p',
-              { class: 'lesson-note' },
-              h('span', { class: 'lesson-note-label' }, 'Заметка'),
-              lesson.note
-            )
-          : null
-      ),
-      h(
-        'button',
-        {
-          class: 'icon-btn edit-btn',
-          type: 'button',
-          title: 'Редактировать урок',
-          'aria-label': editLabel,
-          onclick: () => openLessonSheet(lesson.id)
-        },
-        icon('pencil')
-      )
-    );
+    return h('div', { class: 'empty-view' }, content);
   }
 
   function renderEventCard(event) {
@@ -772,94 +728,6 @@
 
   // ------------------------------------------------------------------ Домашние задания
 
-  function hwDueInfo(homework, today, done) {
-    const due = homework.dueDate;
-    if (!due) return { label: 'Без срока', tone: '', overdue: false };
-    const diff = diffDays(today, due);
-    if (!done && diff !== null && diff < 0) {
-      return { label: 'Просрочено', tone: 'is-overdue', overdue: true };
-    }
-    if (diff === 0) return { label: 'Сегодня', tone: 'is-soon', overdue: false };
-    if (diff === 1) return { label: 'Завтра', tone: 'is-soon', overdue: false };
-    if (done && diff !== null && diff < 0) return { label: formatDateShort(due), tone: '', overdue: false };
-    return { label: `к ${formatDateShort(due)}`, tone: '', overdue: false };
-  }
-
-  function renderHomeworkCard(homework, options = {}) {
-    const done = isHomeworkDone(homework.id);
-    const today = todayISO();
-    const due = hwDueInfo(homework, today, done);
-    const compact = options.compact === true;
-    const showDue = options.showDue === true;
-    const checkboxLabel = done
-      ? `Снять отметку «выполнено»: ${homework.subject}`
-      : `Отметить «выполнено»: ${homework.subject}`;
-
-    let textNode = null;
-    if (homework.text) {
-      textNode = h('p', { class: 'hw-text' }, homework.text);
-    } else if (!homework.materials.length) {
-      textNode = h('p', { class: 'hw-text hw-text-empty' }, 'Описание задания не указано');
-    }
-
-    return h(
-      'article',
-      { class: `hw-card${done ? ' is-done' : ''}${due.overdue ? ' is-overdue' : ''}` },
-      h(
-        'div',
-        { class: 'hw-main' },
-        h(
-          'label',
-          { class: 'check', title: done ? 'Снять отметку «выполнено»' : 'Отметить «выполнено»' },
-          h('input', {
-            type: 'checkbox',
-            checked: done,
-            'aria-label': checkboxLabel,
-            onchange: (event) => toggleHomework(homework.id, event.target.checked)
-          }),
-          h('span', { class: 'check-box' }, icon('check'))
-        ),
-        h(
-          'div',
-          { class: 'hw-body' },
-          h(
-            'div',
-            { class: 'hw-top' },
-            h('span', { class: 'subject-tag' }, homework.subject),
-            showDue ? h('span', { class: `due-tag ${due.tone}`.trim() }, due.label) : null
-          ),
-          textNode,
-          !compact && homework.issueDate
-            ? h('p', { class: 'hw-issued' }, `Задано ${formatDateShort(homework.issueDate)}`)
-            : null,
-          homework.materials.length
-            ? h(
-                'div',
-                { class: 'hw-materials' },
-                h('span', { class: 'materials-label' }, 'Материалы:'),
-                homework.materials.map((material) =>
-                  material.url
-                    ? h(
-                        'a',
-                        {
-                          class: 'material-link',
-                          href: material.url,
-                          target: '_blank',
-                          rel: 'noopener noreferrer',
-                          title: 'Открыть материал'
-                        },
-                        icon('file'),
-                        material.name
-                      )
-                    : h('span', { class: 'material-chip' }, icon('file'), material.name)
-                )
-              )
-            : null
-        )
-      )
-    );
-  }
-
   function toggleHomework(id, done) {
     if (!state.data) return;
     const homework = state.data.homework.find((item) => item.id === id);
@@ -882,164 +750,234 @@
     }
   }
 
-  function groupHomework(items, filter, today) {
-    const map = new Map();
-    for (const homework of items) {
-      const done = isHomeworkDone(homework.id);
-      const due = homework.dueDate;
-      let key;
-      let label;
-      let tone = '';
-      if (!due) {
-        key = 'none';
-        label = 'Без срока';
-      } else if (!done && due < today) {
-        key = 'overdue';
-        label = 'Просрочено';
-        tone = 'is-overdue';
-      } else {
-        key = `date:${due}`;
-        const diff = diffDays(today, due);
-        if (diff === 0) {
-          label = 'Сегодня';
-          tone = 'is-today';
-        } else if (diff === 1) {
-          label = 'Завтра';
-        } else if (diff === -1) {
-          label = 'Вчера';
-        } else {
-          const showYear = due.slice(0, 4) !== today.slice(0, 4);
-          label = formatDayLong(due, { capitalize: true, year: showYear });
-        }
-      }
-      if (!map.has(key)) map.set(key, { key, label, tone, items: [] });
-      map.get(key).items.push(homework);
-    }
+  function formatWeekRangeShort(weekStart) {
+    const start = parseISO(weekStart);
+    const end = parseISO(addDaysISO(weekStart, 6));
+    if (!start || !end) return '';
+    const startMonth = MONTHS_SHORT[start.getMonth()].replace('.', '');
+    const endMonth = MONTHS_SHORT[end.getMonth()].replace('.', '');
+    const sameYear = start.getFullYear() === end.getFullYear();
+    const left = `${start.getDate()} ${startMonth}${sameYear ? '' : ` ${start.getFullYear()}`}`;
+    const right = `${end.getDate()} ${endMonth}${sameYear ? '' : ` ${end.getFullYear()}`}`;
+    return `${left} – ${right}`;
+  }
 
-    const groups = Array.from(map.values());
-    groups.sort((a, b) => {
-      if (a.key === 'overdue') return -1;
-      if (b.key === 'overdue') return 1;
-      if (filter === 'done') {
-        if (a.key === 'none') return 1;
-        if (b.key === 'none') return -1;
-        return b.key.localeCompare(a.key);
-      }
-      const rankOf = (group) => {
-        if (group.key === 'none') return 2;
-        if (group.key.startsWith('date:') && group.key.slice(5) < today) return 3;
-        return 1;
-      };
-      const rankA = rankOf(a);
-      const rankB = rankOf(b);
-      if (rankA !== rankB) return rankA - rankB;
-      if (a.key === 'none' || b.key === 'none') return 0;
-      return rankA === 3 ? b.key.localeCompare(a.key) : a.key.localeCompare(b.key);
-    });
-    return groups;
+  function shiftHomeworkWeek(days) {
+    const base = state.hwWeekStart || mondayOf(todayISO());
+    state.hwWeekStart = addDaysISO(base, days);
+    render();
+  }
+
+  function goCurrentHomeworkWeek() {
+    state.hwWeekStart = mondayOf(todayISO());
+    render();
+  }
+
+  function formatHomeworkDayTitle(iso) {
+    const date = parseISO(iso);
+    if (!date) return '';
+    return `${date.getDate()} ${MONTHS_GEN[date.getMonth()].toUpperCase()}`;
+  }
+
+  function renderHomeworkRow(homework) {
+    const done = isHomeworkDone(homework.id);
+    const checkboxLabel = done
+      ? `Снять отметку «выполнено»: ${homework.subject}`
+      : `Отметить «выполнено»: ${homework.subject}`;
+    return h(
+      'article',
+      { class: `hw-row${done ? ' is-done' : ''}`, dataset: { hwId: homework.id } },
+      h(
+        'label',
+        { class: 'hw-check', title: done ? 'Снять отметку «выполнено»' : 'Отметить «выполнено»' },
+        h('input', {
+          type: 'checkbox',
+          checked: done,
+          'aria-label': checkboxLabel,
+          onchange: (event) => toggleHomework(homework.id, event.target.checked)
+        }),
+        h('span', { class: 'hw-check-box', 'aria-hidden': 'true' }, icon('check'))
+      ),
+      h(
+        'div',
+        { class: 'hw-row-body' },
+        h('p', { class: 'hw-row-subject' }, homework.subject || 'Без предмета'),
+        homework.text
+          ? h('p', { class: 'hw-row-text' }, homework.text)
+          : !homework.materials.length
+            ? h('p', { class: 'hw-row-text hw-row-text-empty' }, 'Описание задания не указано')
+            : null,
+        homework.materials.length
+          ? h(
+              'div',
+              { class: 'hw-row-materials' },
+              homework.materials.map((material, index) => {
+                const url = safeUrl(material.url);
+                const label = material.name || 'Материал';
+                const chip = url
+                  ? h(
+                      'a',
+                      {
+                        class: 'material-chip material-link',
+                        href: url,
+                        target: '_blank',
+                        rel: 'noopener noreferrer'
+                      },
+                      icon('file'),
+                      label
+                    )
+                  : h('span', { class: 'material-chip' }, icon('file'), label);
+                return index === 0 ? chip : [' ', chip];
+              })
+            )
+          : null
+      )
+    );
   }
 
   function renderHomework() {
     if (!state.data) return renderNoData();
     const today = todayISO();
+    const currentMonday = mondayOf(today);
+    if (!state.hwWeekStart) state.hwWeekStart = currentMonday;
+    const weekStart = state.hwWeekStart;
+    const weekEnd = addDaysISO(weekStart, 6);
+    const isCurrent = weekStart === currentMonday;
+
     const all = state.data.homework;
     const todo = all.filter((homework) => !isHomeworkDone(homework.id));
     const done = all.filter((homework) => isHomeworkDone(homework.id));
     const counts = { todo: todo.length, done: done.length, all: all.length };
-    const items = state.hwFilter === 'todo' ? todo : state.hwFilter === 'done' ? done : all;
+    const filtered = state.hwFilter === 'todo' ? todo : state.hwFilter === 'done' ? done : all;
+    const inWeek = filtered.filter(
+      (homework) => homework.dueDate && homework.dueDate >= weekStart && homework.dueDate <= weekEnd
+    );
 
-    const root = h('div', { class: 'homework-view' });
+    const byDate = new Map();
+    for (const homework of inWeek) {
+      if (!byDate.has(homework.dueDate)) byDate.set(homework.dueDate, []);
+      byDate.get(homework.dueDate).push(homework);
+    }
+    const dates = Array.from(byDate.keys()).sort();
+    for (const iso of dates) {
+      byDate.get(iso).sort((a, b) => (a.subject || '').localeCompare(b.subject || '', 'ru'));
+    }
+
+    // Просроченные задания, выпадающие из выбранной недели
+    const overdue = state.hwFilter === 'done' ? [] : todo.filter((homework) => homework.dueDate && homework.dueDate < today);
+    const overdueOutside = overdue.filter(
+      (homework) => homework.dueDate < weekStart || homework.dueDate > weekEnd
+    );
+
+    const root = h('div', { class: 'homework-view ml-homework' });
+
     root.append(
-      pageHead(
-        'Домашнее задание',
-        'ДЗ',
-        all.length
-          ? `${todo.length} ${plural(todo.length, 'задание', 'задания', 'заданий')} к выполнению · ${done.length} выполнено`
-          : 'Список заданий пуст'
+      h(
+        'div',
+        { class: 'hw-topbar' },
+        h(
+          'div',
+          { class: 'hw-week-pill' },
+          h(
+            'button',
+            {
+              class: 'hw-week-arrow',
+              type: 'button',
+              'aria-label': 'Предыдущая неделя',
+              title: 'Предыдущая неделя',
+              onclick: () => shiftHomeworkWeek(-7)
+            },
+            icon('chevronLeft')
+          ),
+          h('span', { class: 'hw-week-range', id: 'hw-week-range' }, formatWeekRangeShort(weekStart)),
+          h(
+            'button',
+            {
+              class: 'hw-week-arrow',
+              type: 'button',
+              'aria-label': 'Следующая неделя',
+              title: 'Следующая неделя',
+              onclick: () => shiftHomeworkWeek(7)
+            },
+            icon('chevronRight')
+          )
+        ),
+        h(
+          'button',
+          {
+            class: `ml-pill ml-pill-today${isCurrent ? ' is-current' : ''}`,
+            type: 'button',
+            id: 'hw-today-btn',
+            onclick: goCurrentHomeworkWeek
+          },
+          'Сегодня'
+        )
       )
     );
 
     root.append(
       h(
         'div',
-        { class: 'segmented', role: 'group', 'aria-label': 'Фильтр домашних заданий' },
+        { class: 'segmented hw-filter', role: 'group', 'aria-label': 'Фильтр домашних заданий' },
         HW_FILTERS.map((filter) =>
           h(
             'button',
             {
               type: 'button',
               'aria-pressed': state.hwFilter === filter.id ? 'true' : 'false',
+              dataset: { hwFilter: filter.id },
               onclick: () => {
                 if (state.hwFilter === filter.id) return;
                 state.hwFilter = filter.id;
                 render();
               }
             },
-            filter.label,
+            h('span', { class: 'hw-filter-label' }, filter.label),
             h('span', { class: 'seg-count' }, String(counts[filter.id]))
           )
         )
       )
     );
 
-    if (!items.length) {
-      let title = 'Заданий нет';
-      let text = '';
+    if (!dates.length) {
+      let title = 'На этой неделе заданий нет';
+      let text = 'Выберите другую неделю стрелками или нажмите «Сегодня».';
       if (!all.length) {
         title = 'В data.json нет домашних заданий';
         text = 'Когда sync/sync.py загрузит задания или вы импортируете другой файл, они появятся здесь.';
-      } else if (state.hwFilter === 'todo') {
+      } else if (state.hwFilter === 'done' && !done.length) {
+        title = 'Выполненных заданий пока нет';
+        text = 'Отметьте задание галочкой слева — оно переедет сюда.';
+      } else if (state.hwFilter === 'todo' && !todo.length) {
         title = 'Все задания выполнены';
-        text = 'Отмеченные задания остаются во вкладках «Выполненные» и «Все».';
-      } else if (state.hwFilter === 'done') {
-        title = 'Пока ничего не выполнено';
-        text = 'Отметьте задание флажком — оно появится здесь и сохранится в этом браузере.';
+        text = 'Можно отдохнуть или открыть выполненные задания.';
       }
       root.append(
         h(
           'div',
-          { class: 'empty-state' },
-          h('div', { class: 'empty-icon' }, icon('clipboard')),
-          h('h2', { class: 'empty-title' }, title),
-          text ? h('p', { class: 'empty-text' }, text) : null,
-          all.length && state.hwFilter !== 'all'
-            ? h(
-                'div',
-                { class: 'btn-row' },
-                h(
-                  'button',
-                  {
-                    class: 'btn btn-secondary',
-                    type: 'button',
-                    onclick: () => {
-                      state.hwFilter = 'all';
-                      render();
-                    }
-                  },
-                  'Показать все задания'
-                )
-              )
-            : null
+          { class: 'ml-empty-card' },
+          h('span', { class: 'ml-empty-icon', 'aria-hidden': 'true' }, icon('clipboard')),
+          h('p', { class: 'ml-empty-title' }, title),
+          h('p', { class: 'ml-empty-text' }, text)
         )
       );
     } else {
-      const groups = groupHomework(items, state.hwFilter, today);
-      const list = h('div');
-      for (const group of groups) {
+      const list = h('div', { class: 'hw-day-list' });
+      for (const iso of dates) {
         list.append(
           h(
             'section',
-            { class: `hw-group ${group.tone}`.trim() },
+            { class: 'hw-day-card', 'aria-label': formatDayLong(iso) },
             h(
-              'h2',
-              { class: 'hw-group-title' },
-              group.label,
-              h('span', { class: 'hw-group-count' }, String(group.items.length))
+              'header',
+              { class: 'hw-day-head' },
+              h('h2', { class: 'hw-day-title' }, formatHomeworkDayTitle(iso)),
+              h('span', { class: 'hw-day-weekday' }, weekdayName(iso))
             ),
             h(
               'div',
-              { class: 'hw-list' },
-              group.items.map((homework) => renderHomeworkCard(homework, { compact: false, showDue: false }))
+              { class: 'hw-day-rows' },
+              byDate.get(iso).map((homework) => renderHomeworkRow(homework))
             )
           )
         );
@@ -1047,211 +985,87 @@
       root.append(list);
     }
 
-    if (all.length) {
+    if (overdueOutside.length) {
+      const earliest = overdueOutside.map((homework) => homework.dueDate).sort()[0];
       root.append(
         h(
-          'p',
-          { class: 'local-note' },
-          'Отметки о выполнении хранятся только в этом браузере и не меняются при обновлении data.json.'
+          'button',
+          {
+            class: 'hw-overdue-link',
+            type: 'button',
+            onclick: () => {
+              state.hwWeekStart = mondayOf(earliest);
+              render();
+            }
+          },
+          `Просрочено: ${overdue.length} ${plural(overdue.length, 'задание', 'задания', 'заданий')} · показать`
         )
       );
     }
+
     return root;
   }
 
-  // ------------------------------------------------------------------ Сегодня
+  // ------------------------------------------------------------------ События
 
-  function renderToday() {
+  function renderEvents() {
     if (!state.data) return renderNoData();
     const today = todayISO();
-    const lessons = allEffectiveLessons();
-    const todayLessons = lessons.filter((lesson) => lesson.date === today);
-    const nextLesson = lessons.find((lesson) => lesson.date > today);
-    const focusDate = todayLessons.length ? today : nextLesson ? nextLesson.date : null;
-    const focusLessons = focusDate
-      ? focusDate === today
-        ? todayLessons
-        : lessons.filter((lesson) => lesson.date === focusDate)
-      : [];
-    const rangeEnd = focusDate && focusDate > today ? focusDate : today;
-    const focusHomework = state.data.homework.filter((homework) => {
-      if (!homework.dueDate) return false;
-      if (focusDate === today) return homework.dueDate === today;
-      return homework.dueDate >= today && homework.dueDate <= rangeEnd;
-    });
-    const upcomingEvents = state.data.events
-      .filter((event) => {
-        const end = event.endDate || event.startDate;
-        return Boolean(end) && end >= today;
-      })
-      .slice(0, 3);
+    const events = state.data.events;
+    const endOf = (event) => event.endDate || event.startDate || '';
+    const upcoming = events.filter((event) => endOf(event) && endOf(event) >= today);
+    const past = events.filter((event) => !endOf(event) || endOf(event) < today);
 
-    const heroStats = [];
-    if (todayLessons.length) {
-      heroStats.push(
-        h(
-          'span',
-          { class: 'hero-stat' },
-          h('strong', null, String(todayLessons.length)),
-          plural(todayLessons.length, 'урок', 'урока', 'уроков')
-        )
-      );
-    }
-    if (focusDate === today && focusHomework.length) {
-      heroStats.push(
-        h(
-          'span',
-          { class: 'hero-stat' },
-          h('strong', null, String(focusHomework.length)),
-          plural(focusHomework.length, 'задание', 'задания', 'заданий')
-        )
-      );
-    }
-
-    const noteParts = [];
-    if (focusDate === today) {
-      noteParts.push(todayLessons.length ? 'Уроки идут по обычному расписанию.' : 'Уроков сегодня нет.');
-      if (focusHomework.length) {
-        const doneCount = focusHomework.filter((homework) => isHomeworkDone(homework.id)).length;
-        if (doneCount === focusHomework.length) {
-          noteParts.push('Все задания на сегодня выполнены.');
-        } else {
-          noteParts.push(
-            `${tasksWord(focusHomework.length - doneCount)} нужно сдать сегодня.`
-          );
-        }
-      } else {
-        noteParts.push('Заданий на сегодня нет.');
-      }
-    } else if (focusDate) {
-      noteParts.push(`Уроков сегодня нет. Ближайший учебный день — ${formatDayLong(focusDate)}.`);
-    } else {
-      noteParts.push('Уроков сегодня нет. В загруженных данных нет будущих уроков.');
-    }
-
-    const hero = h(
-      'section',
-      { class: 'hero', 'aria-labelledby': 'hero-date' },
+    const root = h('div', { class: 'events-view ml-events' });
+    root.append(
       h(
-        'div',
-        { class: 'hero-top' },
-        h(
-          'div',
-          null,
-          h('p', { class: 'eyebrow' }, 'Сегодня'),
-          h('h1', { class: 'hero-title', id: 'hero-date' }, formatDayLong(today, { weekday: false })),
-          h('p', { class: 'hero-day' }, weekdayName(today))
-        ),
-        heroStats.length ? h('div', { class: 'hero-side' }, heroStats) : null
-      ),
-      h('p', { class: 'hero-note' }, noteParts.join(' '))
-    );
-
-    const root = h('div', { class: 'today-view' }, hero);
-
-    // Уроки
-    const lessonSection = h(
-      'section',
-      { class: 'section', 'aria-labelledby': 'today-lessons-title' },
-      h(
-        'div',
-        { class: 'section-head' },
-        h(
-          'h2',
-          { class: 'section-title', id: 'today-lessons-title' },
-          focusDate === today ? 'Уроки сегодня' : focusDate ? 'Ближайшие уроки' : 'Уроки'
-        ),
-        focusDate && focusDate !== today
-          ? h('span', { class: 'section-meta' }, formatDayLong(focusDate))
-          : null
-      ),
-      focusLessons.length
-        ? renderLessonList(focusLessons)
-        : h(
-            'p',
-            { class: 'empty-card' },
-            focusDate === today
-              ? 'На сегодня уроков нет.'
-              : focusDate
-                ? `На ${formatDateShort(focusDate)} уроков нет.`
-                : lessons.length
-                  ? 'Уроков сегодня нет; будущих уроков в загруженных данных тоже нет.'
-                  : 'В data.json пока нет уроков.'
-          )
-    );
-    root.append(lessonSection);
-
-    // Домашнее задание
-    const hasDueToday = focusHomework.some((homework) => homework.dueDate === today);
-    const hwMeta =
-      rangeEnd === today
-        ? 'на сегодня'
-        : hasDueToday
-          ? `на сегодня и ${formatDateShort(rangeEnd)}`
-          : `к ${formatDateShort(rangeEnd)}`;
-    const homeworkSection = h(
-      'section',
-      { class: 'section', 'aria-labelledby': 'today-homework-title' },
-      h(
-        'div',
-        { class: 'section-head' },
-        h('h2', { class: 'section-title', id: 'today-homework-title' }, 'Домашнее задание'),
-        h(
-          'div',
-          { class: 'section-tools' },
-          focusHomework.length ? h('span', { class: 'section-meta' }, hwMeta) : null,
-          h(
-            'button',
-            {
-              class: 'link-btn',
-              type: 'button',
-              onclick: () => {
-                state.hwFilter = 'todo';
-                switchTab('homework');
-              }
-            },
-            'Все задания'
-          )
-        )
-      ),
-      focusHomework.length
-        ? h(
-            'div',
-            { class: 'hw-list' },
-            focusHomework.map((homework) => renderHomeworkCard(homework, { compact: true, showDue: true }))
-          )
-        : h(
-            'p',
-            { class: 'empty-card' },
-            focusDate && focusDate !== today
-              ? `На ${formatDateShort(focusDate)} заданий нет.`
-              : 'На сегодня заданий нет.'
-          )
-    );
-    root.append(homeworkSection);
-
-    // События
-    const eventsSection = h(
-      'section',
-      { class: 'section', 'aria-labelledby': 'today-events-title' },
-      h(
-        'div',
-        { class: 'section-head' },
-        h('h2', { class: 'section-title', id: 'today-events-title' }, 'События'),
-        upcomingEvents.length ? h('span', { class: 'section-meta' }, 'ближайшие') : null
-      ),
-      upcomingEvents.length
-        ? h('div', { class: 'event-list' }, upcomingEvents.map(renderEventCard))
-        : h('p', { class: 'empty-card' }, 'Ближайших событий нет.')
-    );
-    root.append(eventsSection);
-
-    if (state.data.demo) {
-      root.append(
+        'header',
+        { class: 'ml-page-head' },
+        h('h1', { class: 'ml-page-title' }, 'События'),
         h(
           'p',
-          { class: 'notice today-demo' },
-          'Показаны демонстрационные данные. Запустите sync/sync.py или импортируйте свой data.json в настройках.'
+          { class: 'ml-page-sub' },
+          events.length
+            ? `${eventsWord(events.length)}${upcoming.length ? ` · ${upcoming.length} впереди` : ''}`
+            : 'Школьные события и напоминания'
+        )
+      )
+    );
+
+    if (!events.length) {
+      root.append(
+        h(
+          'div',
+          { class: 'ml-empty-card' },
+          h('span', { class: 'ml-empty-icon', 'aria-hidden': 'true' }, icon('bell')),
+          h('p', { class: 'ml-empty-title' }, 'Событий пока нет'),
+          h(
+            'p',
+            { class: 'ml-empty-text' },
+            'Когда в data.json появятся школьные события и праздники, они отобразятся здесь по датам.'
+          )
+        )
+      );
+      return root;
+    }
+
+    if (upcoming.length) {
+      root.append(
+        h(
+          'section',
+          { class: 'ml-events-section', 'aria-label': 'Ближайшие события' },
+          h('h2', { class: 'ml-events-title' }, 'Ближайшие'),
+          h('div', { class: 'event-list' }, upcoming.map(renderEventCard))
+        )
+      );
+    }
+    if (past.length) {
+      root.append(
+        h(
+          'section',
+          { class: 'ml-events-section', 'aria-label': 'Прошедшие события' },
+          h('h2', { class: 'ml-events-title' }, 'Прошедшие'),
+          h('div', { class: 'event-list' }, past.map(renderEventCard))
         )
       );
     }
@@ -1261,14 +1075,310 @@
   // ------------------------------------------------------------------ Расписание
 
   function shiftWeek(days) {
-    if (!state.weekStart) state.weekStart = mondayOf(todayISO());
-    state.weekStart = addDaysISO(state.weekStart, days);
+    const base = state.weekStart || mondayOf(todayISO());
+    state.weekStart = addDaysISO(base, days);
+    const anchor = state.selectedDate || todayISO();
+    state.selectedDate = addDaysISO(anchor, days);
+    state.menu = null;
+    state.monthPicker = null;
     render();
   }
 
-  function goCurrentWeek() {
-    state.weekStart = mondayOf(todayISO());
+  function goToday() {
+    const today = todayISO();
+    state.weekStart = mondayOf(today);
+    state.selectedDate = today;
+    state.menu = null;
+    state.monthPicker = null;
     render();
+  }
+
+  function selectDay(iso) {
+    if (!parseISO(iso)) return;
+    state.selectedDate = iso;
+    state.weekStart = mondayOf(iso);
+    state.menu = null;
+    state.monthPicker = null;
+    render();
+  }
+
+  function toggleScheduleMenu() {
+    state.menu = state.menu ? null : 'schedule';
+    state.monthPicker = null;
+    render();
+  }
+
+  function toggleMonthPicker() {
+    if (state.monthPicker) {
+      state.monthPicker = null;
+    } else {
+      const anchor = state.selectedDate && parseISO(state.selectedDate) ? state.selectedDate : todayISO();
+      state.monthPicker = `${anchor.slice(0, 8)}01`;
+    }
+    state.menu = null;
+    render();
+  }
+
+  function shiftMonthPicker(delta) {
+    const base = parseISO(state.monthPicker) || parseISO(todayISO());
+    const next = new Date(base.getFullYear(), base.getMonth() + delta, 1, 12, 0, 0, 0);
+    state.monthPicker = `${next.getFullYear()}-${pad2(next.getMonth() + 1)}-01`;
+    render();
+  }
+
+  function renderScheduleMenu() {
+    const item = (label, action) =>
+      h(
+        'button',
+        {
+          class: 'ml-menu-item',
+          type: 'button',
+          role: 'menuitem',
+          onclick: action
+        },
+        label
+      );
+    return h(
+      'div',
+      { class: 'ml-popover ml-menu', role: 'menu', 'aria-label': 'Действия расписания' },
+      item('Предыдущая неделя', () => shiftWeek(-7)),
+      item('Следующая неделя', () => shiftWeek(7)),
+      item('Текущая неделя', goToday),
+      h('div', { class: 'ml-menu-sep', role: 'separator' }),
+      item('Домашние задания', () => {
+        state.hwFilter = 'todo';
+        switchTab('homework');
+      }),
+      item('Экспортировать data.json', () => {
+        state.menu = null;
+        render();
+        exportData();
+      }),
+      item('Настройки', () => switchTab('settings'))
+    );
+  }
+
+  function renderMonthPopover() {
+    const first = parseISO(state.monthPicker) || parseISO(todayISO());
+    const year = first.getFullYear();
+    const month = first.getMonth();
+    const daysInMonth = new Date(year, month + 1, 0, 12).getDate();
+    const offset = (new Date(year, month, 1, 12).getDay() + 6) % 7;
+    const today = todayISO();
+    const grid = h('div', { class: 'ml-cal-grid' });
+    for (let blank = 0; blank < offset; blank += 1) {
+      grid.append(h('span', { class: 'ml-cal-empty', 'aria-hidden': 'true' }));
+    }
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const iso = `${year}-${pad2(month + 1)}-${pad2(day)}`;
+      const classes = ['ml-cal-day'];
+      if (iso === today) classes.push('is-today');
+      if (iso === state.selectedDate) classes.push('is-active');
+      grid.append(
+        h(
+          'button',
+          {
+            class: classes.join(' '),
+            type: 'button',
+            dataset: { date: iso },
+            'aria-label': capitalize(formatDayLong(iso)),
+            'aria-pressed': iso === state.selectedDate ? 'true' : 'false',
+            onclick: () => selectDay(iso)
+          },
+          String(day)
+        )
+      );
+    }
+    return h(
+      'div',
+      { class: 'ml-popover ml-month-pop', role: 'dialog', 'aria-label': 'Выбор месяца и даты' },
+      h(
+        'div',
+        { class: 'ml-cal-head' },
+        h(
+          'button',
+          {
+            class: 'hw-week-arrow',
+            type: 'button',
+            'aria-label': 'Предыдущий месяц',
+            title: 'Предыдущий месяц',
+            onclick: () => shiftMonthPicker(-1)
+          },
+          icon('chevronLeft')
+        ),
+        h('span', { class: 'ml-cal-title' }, `${MONTHS_NOM[month]} ${year}`),
+        h(
+          'button',
+          {
+            class: 'hw-week-arrow',
+            type: 'button',
+            'aria-label': 'Следующий месяц',
+            title: 'Следующий месяц',
+            onclick: () => shiftMonthPicker(1)
+          },
+          icon('chevronRight')
+        )
+      ),
+      h('div', { class: 'ml-cal-weekdays', 'aria-hidden': 'true' }, WEEKDAY_SHORT.map((day) => h('span', null, day))),
+      grid
+    );
+  }
+
+  function linkedHomeworkForLesson(lesson) {
+    if (!state.data) return [];
+    const all = state.data.homework;
+    const byLesson = all.filter((homework) => homework.lessonId && homework.lessonId === lesson.id);
+    if (byLesson.length) return byLesson;
+    const subject = (lesson.subject || '').trim().toLowerCase();
+    if (!subject) return [];
+    const lessonIds = new Set(state.data.lessons.map((item) => item.id));
+    return all.filter((homework) => {
+      if (homework.lessonId && lessonIds.has(homework.lessonId)) return false;
+      if ((homework.subject || '').trim().toLowerCase() !== subject) return false;
+      return (
+        (homework.dueDate && homework.dueDate === lesson.date) ||
+        (homework.issueDate && homework.issueDate === lesson.date)
+      );
+    });
+  }
+
+  function renderLessonHomework(homework) {
+    const done = isHomeworkDone(homework.id);
+    const checkboxLabel = done
+      ? `Снять отметку «выполнено»: ${homework.subject}`
+      : `Отметить «выполнено»: ${homework.subject}`;
+    const materialsCount = homework.materials.length;
+    return h(
+      'div',
+      { class: `ml-hw${done ? ' is-done' : ''}`, dataset: { hwId: homework.id } },
+      h(
+        'div',
+        { class: 'ml-hw-head' },
+        h(
+          'span',
+          { class: 'ml-hw-title' },
+          icon('home'),
+          h('span', null, 'Домашнее задание')
+        ),
+        h(
+          'label',
+          { class: 'ml-hw-check', title: done ? 'Снять отметку «выполнено»' : 'Отметить «выполнено»' },
+          h('input', {
+            type: 'checkbox',
+            checked: done,
+            'aria-label': checkboxLabel,
+            onchange: (event) => toggleHomework(homework.id, event.target.checked)
+          }),
+          h('span', { class: 'ml-hw-check-box', 'aria-hidden': 'true' }, icon('check'))
+        )
+      ),
+      homework.text
+        ? h('p', { class: 'ml-hw-text' }, homework.text)
+        : !materialsCount
+          ? h('p', { class: 'ml-hw-text ml-hw-text-empty' }, 'Описание задания не указано')
+          : null,
+      materialsCount
+        ? h(
+            'div',
+            { class: 'ml-hw-materials' },
+            h(
+              'span',
+              { class: 'ml-hw-mat-label' },
+              icon('file'),
+              `${materialsCount} ${plural(materialsCount, 'материал', 'материала', 'материалов')} к ДЗ`
+            ),
+            homework.materials.map((material, index) => {
+              const url = safeUrl(material.url);
+              const label = material.name || 'Материал';
+              const chip = url
+                ? h(
+                    'a',
+                    {
+                      class: 'material-chip material-link',
+                      href: url,
+                      target: '_blank',
+                      rel: 'noopener noreferrer'
+                    },
+                    icon('file'),
+                    label
+                  )
+                : h('span', { class: 'material-chip' }, icon('file'), label);
+              return index === 0 ? chip : [' ', chip];
+            })
+          )
+        : null
+    );
+  }
+
+  function renderScheduleLesson(lesson, number) {
+    const edited = lesson.edited === true;
+    const meta = [`${number} урок`];
+    const time = [lesson.start, lesson.end].filter(Boolean).join(' – ');
+    if (time) meta.push(time);
+    if (lesson.room) meta.push(`каб. ${lesson.room}`);
+    const linked = linkedHomeworkForLesson(lesson);
+    const editLabel = `Редактировать урок: ${lesson.subject}${lesson.start ? `, ${lesson.start}` : ''}`;
+
+    return h(
+      'article',
+      {
+        class: `ml-lesson-card${edited ? ' is-edited' : ''}`,
+        dataset: { lessonId: lesson.id }
+      },
+      h(
+        'div',
+        { class: 'ml-lesson-body' },
+        h('p', { class: 'ml-lesson-meta' }, meta.join(' · ')),
+        h(
+          'div',
+          { class: 'ml-lesson-title-row' },
+          h('h3', { class: 'ml-lesson-subject' }, lesson.subject),
+          edited ? h('span', { class: 'badge-edited' }, 'изменено') : null
+        ),
+        lesson.theme ? h('p', { class: 'ml-lesson-theme' }, lesson.theme) : null,
+        lesson.teacher ? h('p', { class: 'ml-lesson-teacher' }, lesson.teacher) : null,
+        lesson.note
+          ? h(
+              'p',
+              { class: 'lesson-note' },
+              h('span', { class: 'lesson-note-label' }, 'Заметка'),
+              lesson.note
+            )
+          : null,
+        linked.length ? h('div', { class: 'ml-hw-stack' }, linked.map(renderLessonHomework)) : null
+      ),
+      h(
+        'button',
+        {
+          class: 'icon-btn ml-lesson-edit',
+          type: 'button',
+          title: 'Редактировать урок',
+          'aria-label': editLabel,
+          onclick: () => openLessonSheet(lesson.id)
+        },
+        icon('pencil')
+      )
+    );
+  }
+
+  function renderBreak(previousLesson, nextLesson) {
+    if (!previousLesson.end || !nextLesson.start) return null;
+    const prev = previousLesson.end.split(':').map(Number);
+    const next = nextLesson.start.split(':').map(Number);
+    if (prev.length !== 2 || next.length !== 2 || prev.some(Number.isNaN) || next.some(Number.isNaN)) return null;
+    const minutes = next[0] * 60 + next[1] - (prev[0] * 60 + prev[1]);
+    if (!(minutes > 0)) return null;
+    return h(
+      'div',
+      { class: 'ml-break' },
+      h(
+        'span',
+        { class: 'ml-break-label' },
+        icon('runner'),
+        `Перемена ${minutes} ${plural(minutes, 'минута', 'минуты', 'минут')}`
+      ),
+      h('span', { class: 'ml-break-time' }, `${previousLesson.end}–${nextLesson.start}`)
+    );
   }
 
   function renderSchedule() {
@@ -1276,107 +1386,170 @@
     const today = todayISO();
     const currentMonday = mondayOf(today);
     if (!state.weekStart) state.weekStart = currentMonday;
+    if (!state.selectedDate) state.selectedDate = today;
     const weekStart = state.weekStart;
     const weekEnd = addDaysISO(weekStart, 6);
+    const selectedDate = state.selectedDate;
+    const selectedInWeek = selectedDate >= weekStart && selectedDate <= weekEnd;
+    const anchorISO = selectedInWeek ? selectedDate : addDaysISO(weekStart, 3);
+    const anchorDate = parseISO(anchorISO) || new Date();
+    const isCurrent = selectedDate === today;
     const lessons = allEffectiveLessons();
-    const weekLessons = lessons.filter((lesson) => lesson.date >= weekStart && lesson.date <= weekEnd);
-    const isCurrent = weekStart === currentMonday;
+    const dayLessons = lessons.filter((lesson) => lesson.date === selectedDate);
 
-    const root = h('div', { class: 'schedule-view' });
-    root.append(
-      pageHead(
-        'Расписание',
-        weekRangeLabel(weekStart),
-        weekLessons.length ? `${lessonsWord(weekLessons.length)} на неделе` : 'На этой неделе уроков нет'
-      )
-    );
+    const root = h('div', { class: 'schedule-view ml-schedule' });
 
-    root.append(
-      h(
-        'div',
-        { class: 'week-toolbar' },
-        h(
-          'div',
-          { class: 'week-nav' },
-          h(
-            'button',
-            {
-              class: 'icon-btn',
-              type: 'button',
-              title: 'Предыдущая неделя',
-              'aria-label': 'Предыдущая неделя',
-              onclick: () => shiftWeek(-7)
-            },
-            icon('chevronLeft')
-          ),
-          h(
-            'button',
-            {
-              class: 'btn btn-ghost btn-small week-current',
-              type: 'button',
-              disabled: isCurrent,
-              onclick: goCurrentWeek
-            },
-            'Текущая неделя'
-          ),
-          h(
-            'button',
-            {
-              class: 'icon-btn',
-              type: 'button',
-              title: 'Следующая неделя',
-              'aria-label': 'Следующая неделя',
-              onclick: () => shiftWeek(7)
-            },
-            icon('chevronRight')
-          )
-        ),
-        h(
-          'p',
-          { class: 'week-range', title: 'Сегодня' },
-          formatDateShort(today)
-        )
-      )
-    );
-
-    const dayList = h('div', { class: 'day-list' });
+    // Полоса дней недели: Пн–Вс с датами, выбранный день — в синем круге.
+    const dayButtons = [];
     for (let offset = 0; offset < 7; offset += 1) {
       const iso = addDaysISO(weekStart, offset);
       const date = parseISO(iso);
-      const dayLessons = weekLessons.filter((lesson) => lesson.date === iso);
+      if (!date) continue;
+      const isSelected = iso === selectedDate;
       const isToday = iso === today;
-      const isWeekend = date.getDay() === 0 || date.getDay() === 6;
-
-      dayList.append(
+      dayButtons.push(
         h(
-          'section',
+          'button',
           {
-            class: `day-card${isToday ? ' is-today' : ''}${isWeekend ? ' is-weekend' : ''}`,
-            'aria-label': capitalize(formatDayLong(iso))
+            class: `ml-day${isSelected ? ' is-active' : ''}${isToday ? ' is-today' : ''}`,
+            type: 'button',
+            dataset: { date: iso },
+            'aria-pressed': isSelected ? 'true' : 'false',
+            'aria-current': isToday ? 'date' : null,
+            'aria-label': capitalize(formatDayLong(iso)),
+            onclick: () => selectDay(iso)
           },
-          h(
-            'div',
-            { class: 'day-head' },
-            h(
-              'div',
-              { class: 'day-heading' },
-              h('h2', { class: 'day-name' }, capitalize(weekdayName(iso))),
-              h('span', { class: 'day-date' }, `${date.getDate()} ${MONTHS_GEN[date.getMonth()]}`)
-            ),
-            h(
-              'div',
-              { class: 'day-aside' },
-              isToday ? h('span', { class: 'today-pill' }, 'Сегодня') : null,
-              h('span', { class: 'day-count' }, dayLessons.length ? lessonsWord(dayLessons.length) : 'Уроков нет')
-            )
-          ),
-          dayLessons.length
-            ? renderLessonList(dayLessons, { flat: true })
-            : h('p', { class: 'day-empty' }, isWeekend ? 'Выходной — уроков нет.' : 'Уроков нет.')
+          h('span', { class: 'ml-day-name' }, WEEKDAY_SHORT[offset]),
+          h('span', { class: 'ml-day-num' }, String(date.getDate()))
         )
       );
     }
-    root.append(dayList);
+    root.append(
+      h(
+        'div',
+        { class: 'ml-week-strip' },
+        h(
+          'button',
+          {
+            class: 'ml-week-arrow',
+            type: 'button',
+            title: 'Предыдущая неделя',
+            'aria-label': 'Предыдущая неделя',
+            onclick: () => shiftWeek(-7)
+          },
+          icon('chevronLeft')
+        ),
+        h('div', { class: 'ml-week-days', role: 'group', 'aria-label': 'Дни недели' }, dayButtons),
+        h(
+          'button',
+          {
+            class: 'ml-week-arrow',
+            type: 'button',
+            title: 'Следующая неделя',
+            'aria-label': 'Следующая неделя',
+            onclick: () => shiftWeek(7)
+          },
+          icon('chevronRight')
+        )
+      )
+    );
+
+    // Ряд компактных пилюль: месяц, «Сегодня», поделиться/экспорт и «...».
+    const pills = h(
+      'div',
+      { class: 'ml-pills' },
+      h(
+        'button',
+        {
+          class: 'ml-pill ml-pill-month',
+          type: 'button',
+          dataset: { popoverTrigger: 'month' },
+          'aria-haspopup': 'dialog',
+          'aria-expanded': state.monthPicker ? 'true' : 'false',
+          'aria-label': `Месяц: ${MONTHS_NOM[anchorDate.getMonth()]}. Открыть календарь`,
+          onclick: toggleMonthPicker
+        },
+        MONTHS_NOM[anchorDate.getMonth()],
+        icon('chevronDown')
+      ),
+      h(
+        'button',
+        { class: `ml-pill ml-pill-today${isCurrent ? ' is-current' : ''}`, type: 'button', onclick: goToday },
+        'Сегодня'
+      ),
+      h('span', { class: 'ml-pills-gap', 'aria-hidden': 'true' }),
+      h(
+        'button',
+        {
+          class: 'ml-pill ml-pill-icon',
+          type: 'button',
+          title: 'Экспортировать данные',
+          'aria-label': 'Экспортировать данные',
+          onclick: exportData
+        },
+        icon('share')
+      ),
+      h(
+        'button',
+        {
+          class: `ml-pill ml-pill-icon${state.menu ? ' is-open' : ''}`,
+          type: 'button',
+          dataset: { popoverTrigger: 'menu' },
+          title: 'Ещё',
+          'aria-label': 'Ещё действия',
+          'aria-haspopup': 'menu',
+          'aria-expanded': state.menu ? 'true' : 'false',
+          onclick: toggleScheduleMenu
+        },
+        icon('more')
+      )
+    );
+    if (state.monthPicker) pills.append(renderMonthPopover());
+    if (state.menu) pills.append(renderScheduleMenu());
+    root.append(pills);
+
+    if (!dayLessons.length) {
+      const nextLesson = lessons.find((lesson) => lesson.date > selectedDate);
+      const prevLesson = lessons.slice().reverse().find((lesson) => lesson.date < selectedDate);
+      const jump = nextLesson || prevLesson;
+      const selectedDateObj = parseISO(selectedDate);
+      const isWeekend = selectedDateObj ? selectedDateObj.getDay() === 0 || selectedDateObj.getDay() === 6 : false;
+      root.append(
+        h(
+          'div',
+          { class: 'ml-empty-card' },
+          h('span', { class: 'ml-empty-icon', 'aria-hidden': 'true' }, icon('calendar')),
+          h('p', { class: 'ml-empty-title' }, isWeekend ? 'Выходной' : 'Уроков нет'),
+          h(
+            'p',
+            { class: 'ml-empty-text' },
+            `${capitalize(formatDayLong(selectedDate))}: уроков в расписании нет.`
+          ),
+          jump
+            ? h(
+                'button',
+                {
+                  class: 'ml-empty-action',
+                  type: 'button',
+                  onclick: () => selectDay(jump.date)
+                },
+                `${nextLesson ? 'Ближайшие уроки' : 'Последние уроки'}: ${formatDateShort(jump.date)}`
+              )
+            : null
+        )
+      );
+    } else {
+      const list = h('div', { class: 'ml-lesson-list' });
+      dayLessons.forEach((lesson, index) => {
+        if (index > 0) {
+          const breakNode = renderBreak(dayLessons[index - 1], lesson);
+          if (breakNode) list.append(breakNode);
+        }
+        list.append(renderScheduleLesson(lesson, index + 1));
+      });
+      root.append(list);
+    }
+
     return root;
   }
 
@@ -1409,9 +1582,9 @@
 
   function renderThemeSwitch() {
     const options = [
-      ['light', 'Светлая', 'Светлая тема'],
+      ['light', 'Моя школа (Светлая)', 'Моя школа (Светлая) — светлая тема'],
       ['dark', 'Тёмная', 'Тёмная тема'],
-      ['glass', 'Стекло', 'Жидкое стекло']
+      ['glass', 'Жидкое стекло', 'Жидкое стекло']
     ];
     return h(
       'div',
@@ -2169,7 +2342,7 @@
           h(
             'p',
             { class: 'settings-row-sub' },
-            'Светлая — белый фон и синие акценты. Тёмная — приглушённые цвета для вечера. Жидкое стекло — полупрозрачные карточки с размытием, которые красиво смотрятся поверх обоев.'
+            '«Моя школа (Светлая)» — светлый фон и синие акценты, как в приложении «Моя школа». «Тёмная» — приглушённые цвета для вечера. «Жидкое стекло» — полупрозрачные карточки с размытием, которые красиво смотрятся поверх обоев.'
           )
         ),
         renderThemeSwitch()
@@ -2268,7 +2441,7 @@
       ),
       h('section', { class: 'settings-section' }, h('h2', { class: 'section-title' }, 'Оформление'), appearanceCard),
       h('section', { class: 'settings-section' }, h('h2', { class: 'section-title' }, 'Установка'), installCard),
-      h('p', { class: 'app-foot' }, 'Школьный дневник · версия 1.1.0 · работает офлайн после первой загрузки')
+      h('p', { class: 'app-foot' }, 'Школьный дневник · версия 1.2.0 · работает офлайн после первой загрузки')
     );
     return root;
   }
@@ -2471,7 +2644,18 @@
   }
 
   function handleGlobalKeydown(event) {
-    if (!activeLessonId) return;
+    if (!activeLessonId) {
+      if (event.key === 'Escape' && (state.menu || state.monthPicker)) {
+        state.menu = null;
+        state.monthPicker = null;
+        render();
+        if (els.main) {
+          const trigger = els.main.querySelector('[data-popover-trigger]');
+          if (trigger && typeof trigger.focus === 'function') trigger.focus({ preventScroll: true });
+        }
+      }
+      return;
+    }
     if (event.key === 'Escape') {
       event.preventDefault();
       closeLessonSheet(true);
@@ -2768,16 +2952,28 @@
   function updateChip() {
     if (!els.chip) return;
     const info = chipInfo();
-    els.chip.className = `status-chip mode-${info.mode}`;
+    els.chip.className = `status-chip status-chip-sr mode-${info.mode}`;
     const text = els.chip.querySelector('.status-text');
     if (text) text.textContent = info.text;
     const updated = state.data && state.data.updatedAt ? formatUpdated(state.data.updatedAt) : '';
     els.chip.title = updated ? `Данные обновлены: ${updated}` : info.text;
   }
 
-  function updateTopbar() {
-    if (!els.topDate) return;
-    els.topDate.textContent = formatDayLong(todayISO(), { weekday: false });
+  function updateBell() {
+    if (!els.bellBtn) return;
+    const today = todayISO();
+    const upcoming = state.data
+      ? state.data.events.filter((event) => {
+          const end = event.endDate || event.startDate || '';
+          return end && end >= today;
+        })
+      : [];
+    if (els.bellDot) els.bellDot.hidden = upcoming.length === 0;
+    els.bellBtn.classList.toggle('has-events', upcoming.length > 0);
+    els.bellBtn.setAttribute(
+      'aria-label',
+      upcoming.length ? `События и уведомления: ${eventsWord(upcoming.length)}` : 'События и уведомления'
+    );
   }
 
   function updateTabs() {
@@ -2792,22 +2988,23 @@
 
   function render() {
     if (!els.main) return;
-    updateTopbar();
     updateChip();
     updateTabs();
+    updateBell();
     let view;
     switch (state.tab) {
-      case 'schedule':
-        view = renderSchedule();
-        break;
       case 'homework':
         view = renderHomework();
+        break;
+      case 'events':
+        view = renderEvents();
         break;
       case 'settings':
         view = renderSettings();
         break;
+      case 'schedule':
       default:
-        view = renderToday();
+        view = renderSchedule();
     }
     els.main.replaceChildren(view);
     state.renderedDay = todayISO();
@@ -2816,7 +3013,12 @@
   function switchTab(tab) {
     if (!TAB_IDS.includes(tab)) return;
     if (activeLessonId) closeLessonSheet(false);
-    if (tab === 'schedule' && state.weekStart === null) state.weekStart = mondayOf(todayISO());
+    state.menu = null;
+    state.monthPicker = null;
+    const today = todayISO();
+    if (tab === 'schedule' && state.weekStart === null) state.weekStart = mondayOf(today);
+    if (tab === 'schedule' && state.selectedDate === null) state.selectedDate = today;
+    if (tab === 'homework' && state.hwWeekStart === null) state.hwWeekStart = mondayOf(today);
     if (state.tab === tab) {
       window.scrollTo(0, 0);
       return;
@@ -2852,8 +3054,10 @@
     if (document.hidden) return;
     const today = todayISO();
     if (state.renderedDay && state.renderedDay !== today) {
-      const wasCurrentWeek = state.weekStart === mondayOf(state.renderedDay);
-      if (wasCurrentWeek) state.weekStart = mondayOf(today);
+      const currentMonday = mondayOf(today);
+      if (state.weekStart === mondayOf(state.renderedDay)) state.weekStart = currentMonday;
+      if (state.hwWeekStart === mondayOf(state.renderedDay)) state.hwWeekStart = currentMonday;
+      if (state.selectedDate === state.renderedDay) state.selectedDate = today;
       render();
     }
     updateChip();
@@ -2885,6 +3089,15 @@
       const file = els.wallpaperInput.files && els.wallpaperInput.files[0];
       els.wallpaperInput.value = '';
       if (file) setWallpaperFromFile(file);
+    });
+    if (els.bellBtn) els.bellBtn.addEventListener('click', () => switchTab('events'));
+    document.addEventListener('click', (event) => {
+      if (!state.menu && !state.monthPicker) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target && target.closest('.ml-popover, [data-popover-trigger]')) return;
+      state.menu = null;
+      state.monthPicker = null;
+      render();
     });
     window.addEventListener('keydown', handleGlobalKeydown);
     window.addEventListener('online', handleOnline);
@@ -2920,7 +3133,8 @@
     els.app = document.getElementById('app');
     els.main = document.getElementById('main');
     els.chip = document.getElementById('sync-chip');
-    els.topDate = document.getElementById('top-date');
+    els.bellBtn = document.getElementById('bell-btn');
+    els.bellDot = document.getElementById('bell-dot');
     els.tabbar = document.getElementById('tabbar');
     els.sheetRoot = document.getElementById('sheet-root');
     els.toast = document.getElementById('toast');
@@ -2968,6 +3182,8 @@
     }
 
     state.weekStart = mondayOf(todayISO());
+    state.selectedDate = todayISO();
+    state.hwWeekStart = state.weekStart;
     initSnow(els.snowCanvas);
     bindEvents();
     applyNewYear();
