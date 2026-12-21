@@ -4916,62 +4916,11 @@ html[data-theme="glass"][data-glass-tone="light"]:not(.has-wallpaper) .backdrop:
   gap: 6px 8px;
 }
 
-.grade-type-field {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.grade-type-label {
-  flex: none;
-  color: var(--text-3);
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.grade-type-select {
-  appearance: none;
-  -webkit-appearance: none;
-  min-width: 0;
-  max-width: 100%;
-  height: 30px;
-  padding: 0 26px 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background-color: var(--surface-soft);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23818da0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  color: var(--text-2);
-  font-size: 12px;
-  font-weight: 620;
-  line-height: 1.3;
-  cursor: pointer;
-}
-
-.grade-type-select:hover {
-  background-color: var(--surface-hover);
-  color: var(--text);
-}
-
-.grade-type-select:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
-}
-
-.grade-type-select:disabled {
-  cursor: default;
-  opacity: 0.65;
-}
-
 .grade-inline-reset {
   appearance: none;
   -webkit-appearance: none;
+  align-self: flex-start;
+  margin-top: 1px;
   padding: 4px 2px;
   border: 0;
   border-radius: 6px;
@@ -5028,6 +4977,17 @@ html[data-theme="glass"][data-glass-tone="light"]:not(.has-wallpaper) .backdrop:
   font-weight: 560;
 }
 
+#grade-work-type:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+#grade-work-type:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
 .grade-comment-input {
   display: block;
   width: 100%;
@@ -5057,15 +5017,6 @@ html[data-theme="glass"][data-glass-tone="light"]:not(.has-wallpaper) .backdrop:
 [data-theme="glass"] .grade-row {
   -webkit-backdrop-filter: blur(var(--glass-blur, 22px)) saturate(var(--glass-saturate, 170%));
   backdrop-filter: blur(var(--glass-blur, 22px)) saturate(var(--glass-saturate, 170%));
-}
-
-[data-theme="glass"] .grade-type-select {
-  background-color: rgb(var(--glass-rgb, 255 255 255) / 0.12);
-  border-color: var(--border);
-}
-
-[data-theme="glass"][data-glass-tone="light"] .grade-type-select {
-  background-color: rgb(255 255 255 / 0.55);
 }
 
 [data-theme="glass"] #grade-work-type,
@@ -5111,5 +5062,389 @@ html[data-theme="glass"][data-glass-tone="light"]:not(.has-wallpaper) .backdrop:
   .season-option,
   .ui-icon {
     transition: none !important;
+  }
+}
+
+/* --- Оценки: четверти, предметы и экран предмета */
+
+.grades-term-switch {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.grades-term-switch::-webkit-scrollbar {
+  display: none;
+}
+
+.grades-term-switch button {
+  flex: 1 0 auto;
+  min-width: 52px;
+  padding-left: 6px;
+  padding-right: 6px;
+  white-space: nowrap;
+}
+
+.grades-data-note {
+  margin: 0 2px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.grade-work-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 620;
+  line-height: 1.3;
+}
+
+.grade-add-btn {
+  appearance: none;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  padding: 0;
+  border: 1px dashed var(--border-strong);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.grade-add-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.grade-add-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.grade-add-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.grade-subject-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grade-subject-card {
+  appearance: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 16px);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+
+.grade-subject-card:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.grade-subject-card:active {
+  transform: translateY(1px);
+}
+
+.grade-subject-card:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.grade-subject-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.grade-subject-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.grade-subject-name {
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 680;
+  line-height: 1.3;
+}
+
+.grade-subject-name-row .grade-local-tag {
+  margin-bottom: 0;
+  font-size: 9.5px;
+}
+
+.grade-subject-meta {
+  color: var(--text-3);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.grade-subject-term {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 7px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.grade-subject-term.is-empty {
+  background: var(--surface-soft);
+  color: var(--text-3);
+  font-weight: 620;
+}
+
+.grade-subject-chevron {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--text-3);
+}
+
+.grade-subject-chevron svg {
+  width: 16px;
+  height: 16px;
+}
+
+.subject-view {
+  gap: 10px;
+}
+
+.subject-top {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+.subject-back {
+  padding-left: 4px;
+  color: var(--text-2);
+}
+
+.subject-back svg {
+  width: 16px;
+  height: 16px;
+}
+
+.subject-head {
+  margin-top: 0;
+}
+
+.subject-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.subject-stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 16px);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.subject-stat-label {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.subject-stat-value {
+  margin: 5px 0 0;
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.subject-stat-value.is-empty {
+  color: var(--text-3);
+}
+
+.subject-stat-sub {
+  margin: 4px 0 0;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.subject-term-edit {
+  align-self: flex-start;
+  margin-top: 9px;
+}
+
+.subject-empty-note {
+  margin: 0 2px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.subject-grades {
+  margin-top: 2px;
+}
+
+.subject-grades-empty {
+  margin-top: 2px;
+}
+
+.lesson-grade-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.lesson-grade-panel-text {
+  min-width: 0;
+}
+
+.lesson-grade-panel-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.lesson-grade-panel-sub {
+  margin: 2px 0 0;
+  color: var(--text-3);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+[data-theme="glass"] :is(.grade-subject-card, .subject-stat) {
+  -webkit-backdrop-filter: blur(var(--glass-blur, 22px)) saturate(var(--glass-saturate, 170%));
+  backdrop-filter: blur(var(--glass-blur, 22px)) saturate(var(--glass-saturate, 170%));
+}
+
+@media (max-width: 420px) {
+  .grade-subject-card {
+    grid-template-columns: minmax(0, 1fr) auto 14px;
+    gap: 8px;
+    padding: 10px 11px;
+  }
+
+  .grade-subject-name {
+    font-size: 14px;
+  }
+
+  .grade-subject-term {
+    min-width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+
+  .subject-summary {
+    gap: 7px;
+  }
+
+  .subject-stat {
+    padding: 10px;
+  }
+
+  .subject-stat-value {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 350px) {
+  .grade-subject-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .grade-subject-chevron {
+    display: none;
+  }
+
+  .subject-stat-label {
+    font-size: 10px;
+  }
+
+  .subject-stat-value {
+    font-size: 22px;
+  }
+}
+
+/* Карточки не должны просвечивать под шапкой и нижней навигацией. */
+.topbar {
+  background: var(--bg);
+  isolation: isolate;
+}
+
+.main {
+  position: relative;
+  z-index: 1;
+  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+}
+
+.tabbar {
+  background: color-mix(in srgb, var(--surface) 98%, transparent);
+}
+
+@media (max-width: 420px) {
+  .main {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
   }
 }
