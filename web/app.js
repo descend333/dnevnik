@@ -8,9 +8,14 @@
     local: 'schoolDiary.local.v1',
     settings: 'schoolDiary.settings.v1',
     appearance: 'schoolDiary.appearance.v1',
-    grades: 'schoolDiary.grades.v1'
+    grades: 'schoolDiary.grades.v1',
+    gradesCache: 'schoolDiary.gradesCache.v1'
   };
-  const TAB_IDS = ['schedule', 'homework', 'events', 'settings'];
+  const TAB_IDS = ['schedule', 'homework', 'grades', 'events', 'settings'];
+  const GRADES_GROUPS = [
+    { id: 'date', label: 'По дате' },
+    { id: 'subject', label: 'По предмету' }
+  ];
   const MAX_LENGTH = { room: 40, theme: 160, note: 600, profileName: 32, profileSubtitle: 40 };
   const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
   const MAX_WALLPAPER_BYTES = 15 * 1024 * 1024;
@@ -49,6 +54,39 @@
   ];
   const GRADE_STYLE_IDS = GRADE_STYLES.map((item) => item.id);
   const GRADE_DEFAULT_STYLE = { 5: 'emerald', 4: 'blue', 3: 'amber', 2: 'rose' };
+  const WORK_TYPE_IDS = ['homework', 'practice', 'test', 'oral'];
+  const WORK_TYPE_LABELS = {
+    homework: 'ДЗ',
+    practice: 'Практическая',
+    test: 'Тест',
+    oral: 'Устный ответ'
+  };
+  const GRADE_COMMENTS = {
+    homework: {
+      5: ['Задание выполнено полностью и аккуратно.', 'Домашняя работа сдана без ошибок.'],
+      4: ['Задание выполнено, есть небольшие недочёты.', 'Домашняя работа выполнена, но не всё оформлено.'],
+      3: ['Задание выполнено не полностью.', 'В домашней работе несколько существенных ошибок.'],
+      2: ['Задание не выполнено.', 'Домашняя работа выполнена с грубыми ошибками.']
+    },
+    practice: {
+      5: ['Практическая работа выполнена верно и самостоятельно.', 'Ход работы и вывод сформулированы без ошибок.'],
+      4: ['Практическая работа выполнена, есть неточности в оформлении.', 'Задание выполнено, но вывод неполный.'],
+      3: ['Практическая работа выполнена частично.', 'Есть ошибки в расчётах и оформлении работы.'],
+      2: ['Практическая работа не выполнена.', 'Работа выполнена с грубыми нарушениями порядка действий.']
+    },
+    test: {
+      5: ['Тест решён без ошибок.', 'Все задания теста выполнены верно.'],
+      4: ['В тесте одна-две несущественные ошибки.', 'Тест выполнен, но есть неточности.'],
+      3: ['В тесте допущено несколько ошибок.', 'Тест выполнен примерно наполовину.'],
+      2: ['Тест не выполнен или выполнено меньше половины заданий.', 'Много ошибок в заданиях теста.']
+    },
+    oral: {
+      5: ['Ответ полный, уверенный и последовательный.', 'Отлично знает материал, отвечает без подсказок.'],
+      4: ['Ответ уверенный, но с небольшими пробелами.', 'Материал усвоен, ответ требует уточнений.'],
+      3: ['Ответ неполный, материал усвоен поверхностно.', 'Затрудняется в объяснении и примерах.'],
+      2: ['Ответ не дан или не соответствует вопросу.', 'Не знает основной материал темы.']
+    }
+  };
 
   const MONTHS_NOM = [
     'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
@@ -96,6 +134,7 @@
     phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10.5 18h3"/></svg>',
     image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/></svg>',
     sparkle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 16l.7 2.1L22 19l-2.3.9L19 22l-.7-2.1L16 19l2.3-.9Z"/></svg>',
+    award: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5.5h4V20"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.8 7.2-4.4M8.4 13.2l7.2 4.4"/></svg>',
     more: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',
@@ -146,6 +185,7 @@
     selectedDate: null,
     hwWeekStart: null,
     hwFilter: 'todo',
+    gradesGroup: 'date',
     menu: null,
     monthPicker: null,
     renderedDay: null
@@ -341,12 +381,20 @@
     return `${count} ${plural(count, 'событие', 'события', 'событий')}`;
   }
 
+  function formatUpdatedShort(iso) {
+    if (!iso) return '';
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    const now = new Date();
+    return `${date.getDate()} ${MONTHS_GEN[date.getMonth()]}${date.getFullYear() !== now.getFullYear() ? ` ${date.getFullYear()}` : ''}, ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+  }
+
   function formatUpdated(iso) {
     if (!iso) return '';
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return '';
     const now = new Date();
-    const datePart = `${date.getDate()} ${MONTHS_GEN[date.getMonth()]}${date.getFullYear() !== now.getFullYear() ? ` ${date.getFullYear()}` : ''}, ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+    const datePart = formatUpdatedShort(iso);
     const diffMinutes = Math.floor((now.getTime() - date.getTime()) / 60000);
     let relative = '';
     if (diffMinutes >= 0 && diffMinutes < 1) relative = 'только что';
@@ -490,7 +538,7 @@
         'l',
         `${date}|${start}|${subject}|${room}|${index}`
       );
-      lessons.push({
+      const lesson = {
         id,
         date,
         start,
@@ -500,7 +548,22 @@
         teacher: oneLine(teacher, 90),
         theme,
         note: baseNote
-      });
+      };
+      // Необязательные поля оценок: если их нет в data.json, значение и тип работы
+      // вычисляются локально, а данные файла не изменяются.
+      const rawWorkType = oneLine(
+        pick(item, 'workType', 'work_type', 'gradeType', 'grade_type', 'controlType'),
+        40
+      ).toLowerCase();
+      if (rawWorkType) lesson.workType = rawWorkType;
+      const rawComment = multiLine(
+        pick(item, 'comment', 'teacherComment', 'teacher_comment', 'gradeComment'),
+        240
+      );
+      if (rawComment) lesson.comment = rawComment;
+      const rawGrade = Number(pick(item, 'grade', 'mark', 'value'));
+      if (GRADE_VALUES.includes(rawGrade)) lesson.grade = rawGrade;
+      lessons.push(lesson);
     });
     lessons.sort((a, b) =>
       a.date.localeCompare(b.date) ||
@@ -692,6 +755,8 @@
     if (!GRADE_VALUES.includes(value)) return null;
     const clean = { value };
     if (typeof raw.style === 'string' && GRADE_STYLE_IDS.includes(raw.style)) clean.style = raw.style;
+    if (typeof raw.workType === 'string' && WORK_TYPE_IDS.includes(raw.workType)) clean.workType = raw.workType;
+    if (typeof raw.comment === 'string') clean.comment = oneLine(raw.comment, 240);
     return clean;
   }
 
@@ -716,6 +781,7 @@
   }
 
   function baseGradeForLesson(lesson) {
+    if (lesson && GRADE_VALUES.includes(Number(lesson.grade))) return Number(lesson.grade);
     const key = `${lesson && lesson.id ? lesson.id : ''}|${lesson && lesson.date ? lesson.date : ''}`;
     let hash = 2166136261;
     for (let index = 0; index < key.length; index += 1) {
@@ -738,6 +804,179 @@
     const style =
       override.style && override.style !== 'auto' ? override.style : GRADE_DEFAULT_STYLE[override.value];
     return { value: override.value, style, edited: true, baseValue };
+  }
+
+  // --- Тип работы, комментарий учителя и кэш экрана «Оценки»
+
+  function lessonHash(key, salt) {
+    const text = `${salt}|${key}`;
+    let hash = 2166136261;
+    for (let index = 0; index < text.length; index += 1) {
+      hash ^= text.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+  }
+
+  function explicitWorkType(lesson) {
+    const raw = typeof lesson.workType === 'string' ? lesson.workType.trim().toLowerCase() : '';
+    if (!raw) return '';
+    if (WORK_TYPE_IDS.includes(raw)) return raw;
+    const aliases = {
+      'дз': 'homework',
+      'домашнее задание': 'homework',
+      'домашняя работа': 'homework',
+      'самостоятельная': 'practice',
+      'практика': 'practice',
+      'практическая': 'practice',
+      'контрольная': 'test',
+      'тест': 'test',
+      'устный ответ': 'oral',
+      'опрос': 'oral'
+    };
+    return aliases[raw] || '';
+  }
+
+  function baseWorkTypeForLesson(lesson) {
+    const explicit = explicitWorkType(lesson);
+    if (explicit) return explicit;
+    const roll = lessonHash(`${lesson.id}|${lesson.date}|${lesson.subject}`, 'worktype') % 100;
+    if (roll < 31) return 'oral';
+    if (roll < 58) return 'homework';
+    if (roll < 81) return 'practice';
+    return 'test';
+  }
+
+  function workTypeForLesson(lesson, override) {
+    const ov = override === undefined ? state.gradeOverrides[lesson.id] : override;
+    const fromOverride =
+      ov && typeof ov.workType === 'string' && WORK_TYPE_IDS.includes(ov.workType) ? ov.workType : '';
+    return fromOverride || baseWorkTypeForLesson(lesson);
+  }
+
+  function workTypeLabel(id) {
+    return WORK_TYPE_LABELS[id] || WORK_TYPE_LABELS.homework;
+  }
+
+  function teacherCommentForLesson(lesson, value, workType, override) {
+    if (override && typeof override.comment === 'string') return override.comment;
+    if (lesson.comment) {
+      const explicit = oneLine(lesson.comment, 240);
+      if (explicit) return explicit;
+    }
+    const pool = (GRADE_COMMENTS[workType] || GRADE_COMMENTS.homework)[value] || [];
+    if (!pool.length) return '';
+    return pool[lessonHash(`${lesson.id}|${lesson.date}|${lesson.subject}`, 'comment') % pool.length];
+  }
+
+  function gradeEntryForLesson(lesson) {
+    const override = sanitizeGradeOverride(state.gradeOverrides[lesson.id]);
+    const grade = resolveLessonGrade(lesson);
+    const workType = workTypeForLesson(lesson, override);
+    return {
+      lessonId: lesson.id,
+      date: lesson.date || '',
+      start: lesson.start || '',
+      end: lesson.end || '',
+      subject: lesson.subject || 'Без названия',
+      teacher: lesson.teacher || '',
+      workType,
+      workTypeLabel: workTypeLabel(workType),
+      comment: teacherCommentForLesson(lesson, grade.value, workType, override),
+      value: grade.value,
+      style: grade.style,
+      baseValue: grade.baseValue,
+      edited: grade.edited
+    };
+  }
+
+  function allGradeEntries() {
+    if (!state.data) return [];
+    return allEffectiveLessons()
+      .filter((lesson) => lesson && lesson.subject)
+      .map(gradeEntryForLesson)
+      .sort(
+        (a, b) =>
+          (b.date || '').localeCompare(a.date || '') ||
+          (b.start || '').localeCompare(a.start || '') ||
+          a.subject.localeCompare(b.subject, 'ru')
+      );
+  }
+
+  function buildGradesCache() {
+    return {
+      version: 1,
+      savedAt: new Date().toISOString(),
+      updatedAt: state.data && state.data.updatedAt ? state.data.updatedAt : null,
+      entries: allGradeEntries()
+    };
+  }
+
+  function refreshGradesCache() {
+    if (!state.data) return;
+    const cache = buildGradesCache();
+    if (!writeJSON(STORAGE_KEYS.gradesCache, cache)) warnStorageOnce();
+  }
+
+  function readGradesCache() {
+    const raw = readJSON(STORAGE_KEYS.gradesCache, null);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Array.isArray(raw.entries)) return null;
+    const entries = [];
+    for (const item of raw.entries) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const value = Number(item.value);
+      if (!GRADE_VALUES.includes(value)) continue;
+      const workType = WORK_TYPE_IDS.includes(item.workType) ? item.workType : 'homework';
+      const date = typeof item.date === 'string' && parseISO(item.date) ? item.date : '';
+      entries.push({
+        lessonId: typeof item.lessonId === 'string' ? item.lessonId : '',
+        date,
+        start: typeof item.start === 'string' ? item.start.slice(0, 5) : '',
+        end: typeof item.end === 'string' ? item.end.slice(0, 5) : '',
+        subject: oneLine(item.subject, 80) || 'Без названия',
+        teacher: oneLine(item.teacher, 90),
+        workType,
+        workTypeLabel: workTypeLabel(workType),
+        comment: oneLine(item.comment, 240),
+        value,
+        style:
+          GRADE_STYLE_IDS.includes(item.style) && item.style !== 'auto'
+            ? item.style
+            : GRADE_DEFAULT_STYLE[value],
+        baseValue: GRADE_VALUES.includes(Number(item.baseValue)) ? Number(item.baseValue) : value,
+        edited: item.edited === true
+      });
+    }
+    return {
+      savedAt: typeof raw.savedAt === 'string' ? raw.savedAt : '',
+      updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : null,
+      entries
+    };
+  }
+
+  function saveLessonWorkType(lessonId, workType) {
+    if (!state.data || !WORK_TYPE_IDS.includes(workType)) return;
+    const lesson = state.data.lessons.find((item) => item.id === lessonId);
+    if (!lesson) return;
+    const baseValue = baseGradeForLesson(lesson);
+    const current = sanitizeGradeOverride(state.gradeOverrides[lessonId]) || {};
+    const nextWorkType = workType === baseWorkTypeForLesson(lesson) ? '' : workType;
+    const value = GRADE_VALUES.includes(Number(current.value)) ? Number(current.value) : baseValue;
+    const style = current.style && GRADE_STYLE_IDS.includes(current.style) ? current.style : 'auto';
+    const hasCommentOverride = Object.prototype.hasOwnProperty.call(current, 'comment');
+    const hasOverride =
+      value !== baseValue || style !== 'auto' || Boolean(nextWorkType) || hasCommentOverride;
+    if (hasOverride) {
+      const clean = { value };
+      if (style !== 'auto') clean.style = style;
+      if (nextWorkType) clean.workType = nextWorkType;
+      if (hasCommentOverride) clean.comment = current.comment;
+      state.gradeOverrides[lessonId] = clean;
+    } else {
+      delete state.gradeOverrides[lessonId];
+    }
+    persistGradeOverrides();
+    refreshGradesCache();
   }
 
   function capitalize(text) {
@@ -969,7 +1208,6 @@
     const all = state.data.homework;
     const todo = all.filter((homework) => !isHomeworkDone(homework.id));
     const done = all.filter((homework) => isHomeworkDone(homework.id));
-    const counts = { todo: todo.length, done: done.length, all: all.length };
     const filtered = state.hwFilter === 'todo' ? todo : state.hwFilter === 'done' ? done : all;
     const inWeek = filtered.filter(
       (homework) => homework.dueDate && homework.dueDate >= weekStart && homework.dueDate <= weekEnd
@@ -1054,8 +1292,7 @@
                 render();
               }
             },
-            h('span', { class: 'hw-filter-label' }, filter.label),
-            h('span', { class: 'seg-count' }, String(counts[filter.id]))
+            h('span', { class: 'hw-filter-label' }, filter.label)
           )
         )
       )
@@ -1125,6 +1362,262 @@
       );
     }
 
+    return root;
+  }
+
+  // ------------------------------------------------------------------ Оценки (вкладка)
+
+  function formatGradesCacheDate(iso) {
+    if (!iso) return '';
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    return `${date.getDate()} ${MONTHS_GEN[date.getMonth()]}, ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+  }
+
+  function setGradesGroup(group) {
+    if (!GRADES_GROUPS.some((item) => item.id === group) || state.gradesGroup === group) return;
+    state.gradesGroup = group;
+    render();
+  }
+
+  function gradeEntriesForDisplay() {
+    if (state.data) {
+      const live = allGradeEntries();
+      if (live.length) return { entries: live, fromCache: false, cache: null };
+    }
+    const cached = readGradesCache();
+    if (cached && cached.entries.length) {
+      return { entries: cached.entries, fromCache: true, cache: cached };
+    }
+    return { entries: [], fromCache: false, cache: null };
+  }
+
+  function groupGradeEntries(entries, group) {
+    const sorted = entries.slice().sort((a, b) => {
+      if (group === 'subject') {
+        return (
+          a.subject.localeCompare(b.subject, 'ru') ||
+          (b.date || '').localeCompare(a.date || '') ||
+          (b.start || '').localeCompare(a.start || '')
+        );
+      }
+      return (
+        (b.date || '').localeCompare(a.date || '') ||
+        (b.start || '').localeCompare(a.start || '') ||
+        a.subject.localeCompare(b.subject, 'ru')
+      );
+    });
+    const groups = [];
+    const indexByKey = new Map();
+    const currentYear = todayISO().slice(0, 4);
+    for (const entry of sorted) {
+      const key = group === 'subject' ? `subject:${entry.subject}` : `date:${entry.date || 'none'}`;
+      let groupIndex = indexByKey.get(key);
+      if (groupIndex === undefined) {
+        groupIndex = groups.length;
+        indexByKey.set(key, groupIndex);
+        const heading =
+          group === 'subject'
+            ? entry.subject
+            : entry.date
+              ? capitalize(formatDayLong(entry.date, { year: entry.date.slice(0, 4) !== currentYear }))
+              : 'Без даты';
+        groups.push({ key, heading, entries: [] });
+      }
+      groups[groupIndex].entries.push(entry);
+    }
+    return groups;
+  }
+
+  function gradeGroupSummary(entries) {
+    if (!entries.length) return '';
+    const sum = entries.reduce((total, entry) => total + entry.value, 0);
+    const average = Math.round((sum / entries.length) * 100) / 100;
+    const count = `${entries.length} ${plural(entries.length, 'оценка', 'оценки', 'оценок')}`;
+    return `${count} · средний ${String(average).replace('.', ',')}`;
+  }
+
+  function renderGradeRow(entry) {
+    const lesson = state.data ? state.data.lessons.find((item) => item.id === entry.lessonId) : null;
+    const canEdit = Boolean(lesson);
+    const dateText = entry.date ? formatLessonDateShort(entry.date) : '';
+    const weekdayText = entry.date ? weekdayName(entry.date, true) : '';
+    const timeText = [entry.start, entry.end].filter(Boolean).join('–');
+    const meta = [
+      dateText && weekdayText ? `${dateText}, ${weekdayText}` : dateText || weekdayText,
+      timeText,
+      entry.teacher
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const gradeLabel = `Оценка ${entry.value} по предмету ${entry.subject}${entry.edited ? ', изменено локально' : ''}. Нажмите, чтобы изменить`;
+
+    return h(
+      'article',
+      { class: `grade-row${entry.edited ? ' is-edited' : ''}`, dataset: { gradeRow: entry.lessonId } },
+      h(
+        'button',
+        {
+          class: `grade-badge grade-${entry.style}${entry.edited ? ' is-edited' : ''}`,
+          type: 'button',
+          disabled: !canEdit,
+          title: canEdit
+            ? entry.edited
+              ? 'Оценка изменена локально — нажмите, чтобы изменить'
+              : 'Нажмите, чтобы изменить оценку'
+            : 'Оценка из сохранённого кэша',
+          'aria-label': gradeLabel,
+          dataset: { gradeLesson: entry.lessonId },
+          onclick: () => openGradeSheet(entry.lessonId)
+        },
+        h('span', { class: 'grade-badge-value' }, String(entry.value)),
+        entry.edited ? h('span', { class: 'grade-badge-dot', 'aria-hidden': 'true' }) : null
+      ),
+      h(
+        'div',
+        { class: 'grade-row-body' },
+        h(
+          'div',
+          { class: 'grade-row-top' },
+          h('h3', { class: 'grade-row-subject' }, entry.subject),
+          entry.edited ? h('span', { class: 'grade-local-tag' }, 'Изменено локально') : null
+        ),
+        h(
+          'div',
+          { class: 'grade-row-tags' },
+          h(
+            'label',
+            { class: 'grade-type-field' },
+            h('span', { class: 'grade-type-label' }, 'Тип работы'),
+            h(
+              'select',
+              {
+                class: 'grade-type-select',
+                'aria-label': `Тип работы: ${entry.subject}`,
+                disabled: !canEdit,
+                dataset: { gradeLesson: entry.lessonId },
+                onchange: (event) => {
+                  const nextType = event.target.value;
+                  saveLessonWorkType(entry.lessonId, nextType);
+                  render();
+                  const trigger = Array.from(els.main.querySelectorAll('.grade-type-select')).find(
+                    (node) => node.dataset.gradeLesson === entry.lessonId
+                  );
+                  if (trigger) trigger.focus({ preventScroll: true });
+                  showToast(`${entry.subject}: тип работы — ${workTypeLabel(nextType).toLowerCase()}`);
+                }
+              },
+              WORK_TYPE_IDS.map((id) =>
+                h('option', { value: id, selected: entry.workType === id }, workTypeLabel(id))
+              )
+            )
+          ),
+          entry.edited && canEdit
+            ? h(
+                'button',
+                {
+                  class: 'grade-inline-reset',
+                  type: 'button',
+                  'aria-label': `Сбросить локальную правку оценки: ${entry.subject}`,
+                  onclick: () => resetGradeOverride(entry.lessonId)
+                },
+                'Сбросить правку'
+              )
+            : null
+        ),
+        meta ? h('p', { class: 'grade-row-meta' }, meta) : null,
+        entry.comment ? h('p', { class: 'grade-row-comment' }, entry.comment) : null
+      )
+    );
+  }
+
+  function renderGrades() {
+    const display = gradeEntriesForDisplay();
+    if (!state.data && !display.entries.length) return renderNoData();
+
+    const root = h('div', { class: 'grades-view ml-grades' });
+    const countText = display.entries.length
+      ? `${plural(display.entries.length, 'оценка', 'оценки', 'оценок')} по предметам и датам`
+      : 'Оценки, тип работы и комментарии учителя';
+    root.append(
+      h(
+        'header',
+        { class: 'ml-page-head' },
+        h('h1', { class: 'ml-page-title' }, 'Оценки'),
+        h('p', { class: 'ml-page-sub' }, countText)
+      )
+    );
+
+    if (!display.entries.length) {
+      root.append(
+        h(
+          'div',
+          { class: 'ml-empty-card grades-empty' },
+          h('span', { class: 'ml-empty-icon', 'aria-hidden': 'true' }, icon('award')),
+          h('p', { class: 'ml-empty-title' }, 'Оценок пока нет'),
+          h(
+            'p',
+            { class: 'ml-empty-text' },
+            state.data
+              ? 'В data.json нет уроков с оценками, локальных правок и сохранённого кэша оценок. Когда появятся оценки или вы измените оценку в расписании, они отобразятся здесь.'
+              : 'Нет данных для оценок. Откройте дневник с интернетом или импортируйте data.json — сохранённые оценки появятся здесь.'
+          )
+        )
+      );
+      return root;
+    }
+
+    root.append(
+      h(
+        'div',
+        { class: 'segmented grades-group-switch', role: 'group', 'aria-label': 'Группировка оценок' },
+        GRADES_GROUPS.map((group) =>
+          h(
+            'button',
+            {
+              type: 'button',
+              'aria-pressed': state.gradesGroup === group.id ? 'true' : 'false',
+              dataset: { gradesGroup: group.id },
+              onclick: () => setGradesGroup(group.id)
+            },
+            group.label
+          )
+        )
+      )
+    );
+
+    if (display.fromCache) {
+      const saved = formatGradesCacheDate(display.cache.savedAt);
+      root.append(
+        h(
+          'p',
+          { class: 'grades-cache-note' },
+          saved
+            ? `Сохранённые оценки из кэша этого браузера · ${saved}`
+            : 'Сохранённые оценки из кэша этого браузера'
+        )
+      );
+    }
+
+    const groupId = GRADES_GROUPS.some((group) => group.id === state.gradesGroup)
+      ? state.gradesGroup
+      : 'date';
+    const groups = groupGradeEntries(display.entries, groupId);
+    for (const group of groups) {
+      root.append(
+        h(
+          'section',
+          { class: 'grade-group', 'aria-label': group.heading },
+          h(
+            'header',
+            { class: 'grade-group-head' },
+            h('h2', { class: 'grade-group-title' }, group.heading),
+            h('span', { class: 'grade-group-sub' }, gradeGroupSummary(group.entries))
+          ),
+          h('div', { class: 'grade-group-list' }, group.entries.map(renderGradeRow))
+        )
+      );
+    }
     return root;
   }
 
@@ -2654,6 +3147,7 @@
     if (!window.confirm('Сбросить все локальные правки оценок? Будут показаны базовые оценки.')) return;
     state.gradeOverrides = {};
     persistGradeOverrides();
+    refreshGradesCache();
     render();
     showToast('Все правки оценок сброшены');
   }
@@ -2662,6 +3156,7 @@
     if (!state.gradeOverrides[lessonId]) return;
     delete state.gradeOverrides[lessonId];
     persistGradeOverrides();
+    refreshGradesCache();
     render();
     showToast('Оценка возвращена к базовой');
   }
@@ -2692,20 +3187,48 @@
     else if (activeGradeLessonId) closeGradeSheet(restoreFocus);
   }
 
-  function saveGradeOverride(lessonId, value, style) {
+  function saveGradeOverride(lessonId, value, style, details = {}) {
     const lesson = state.data ? state.data.lessons.find((item) => item.id === lessonId) : null;
     if (!lesson) return;
     const baseValue = baseGradeForLesson(lesson);
+    const baseWorkType = baseWorkTypeForLesson(lesson);
     const validValue = GRADE_VALUES.includes(Number(value)) ? Number(value) : baseValue;
     const validStyle = GRADE_STYLE_IDS.includes(style) ? style : 'auto';
-    const hasOverride = validValue !== baseValue || validStyle !== 'auto';
+    const previous = sanitizeGradeOverride(state.gradeOverrides[lessonId]);
+    const nextWorkType = WORK_TYPE_IDS.includes(details.workType)
+      ? details.workType
+      : previous && previous.workType
+        ? previous.workType
+        : baseWorkType;
+    const workType = nextWorkType === baseWorkType ? '' : nextWorkType;
+
+    let comment = '';
+    let hasCommentOverride = false;
+    if (details.commentTouched && typeof details.comment === 'string') {
+      const nextComment = oneLine(details.comment, 240);
+      const baseComment = teacherCommentForLesson(lesson, validValue, nextWorkType, null);
+      if (nextComment !== baseComment) {
+        comment = nextComment;
+        hasCommentOverride = true;
+      }
+    } else if (previous && Object.prototype.hasOwnProperty.call(previous, 'comment')) {
+      comment = previous.comment;
+      hasCommentOverride = true;
+    }
+
+    const hasOverride =
+      validValue !== baseValue || validStyle !== 'auto' || Boolean(workType) || hasCommentOverride;
     if (hasOverride) {
-      state.gradeOverrides[lessonId] =
-        validStyle === 'auto' ? { value: validValue } : { value: validValue, style: validStyle };
+      const clean = { value: validValue };
+      if (validStyle !== 'auto') clean.style = validStyle;
+      if (workType) clean.workType = workType;
+      if (hasCommentOverride) clean.comment = comment;
+      state.gradeOverrides[lessonId] = clean;
     } else {
       delete state.gradeOverrides[lessonId];
     }
     persistGradeOverrides();
+    refreshGradesCache();
     closeGradeSheet(false);
     render();
     els.main.focus({ preventScroll: true });
@@ -2715,6 +3238,7 @@
   function resetGradeOverrideFromSheet(lessonId) {
     delete state.gradeOverrides[lessonId];
     persistGradeOverrides();
+    refreshGradesCache();
     closeGradeSheet(false);
     render();
     els.main.focus({ preventScroll: true });
@@ -2732,10 +3256,20 @@
     lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const baseValue = baseGradeForLesson(lesson);
+    const baseWorkType = baseWorkTypeForLesson(lesson);
     const current = resolveLessonGrade(lesson);
-    const existing = state.gradeOverrides[lessonId];
+    const existing = sanitizeGradeOverride(state.gradeOverrides[lessonId]);
     let draftValue = current.value;
     let draftStyle = existing && existing.style ? existing.style : 'auto';
+    let draftWorkType = workTypeForLesson(lesson, existing);
+    let commentTouched = Boolean(existing && Object.prototype.hasOwnProperty.call(existing, 'comment'));
+    let draftComment = existing && commentTouched
+      ? existing.comment
+      : teacherCommentForLesson(lesson, draftValue, draftWorkType, null);
+
+    function baseCommentFor(value, workType) {
+      return teacherCommentForLesson(lesson, value, workType, null);
+    }
 
     function styleFor(value, styleId) {
       return styleId && styleId !== 'auto' ? styleId : GRADE_DEFAULT_STYLE[value];
@@ -2766,6 +3300,10 @@
           'aria-pressed': 'false',
           onclick: () => {
             draftValue = value;
+            if (!commentTouched) {
+              draftComment = baseCommentFor(draftValue, draftWorkType);
+              commentInput.value = draftComment;
+            }
             syncGradeEditor();
           }
         },
@@ -2793,11 +3331,50 @@
       )
     );
 
+    const workTypeSelect = h(
+      'select',
+      {
+        class: 'grade-type-select',
+        id: 'grade-work-type',
+        'aria-label': 'Тип работы',
+        onchange: (event) => {
+          if (!WORK_TYPE_IDS.includes(event.target.value)) return;
+          draftWorkType = event.target.value;
+          if (!commentTouched) {
+            draftComment = baseCommentFor(draftValue, draftWorkType);
+            commentInput.value = draftComment;
+          }
+          syncGradeEditor();
+        }
+      },
+      WORK_TYPE_IDS.map((id) => h('option', { value: id, selected: draftWorkType === id }, workTypeLabel(id)))
+    );
+
+    const commentInput = h('textarea', {
+      class: 'grade-comment-input',
+      id: 'grade-comment',
+      rows: '2',
+      maxlength: '240',
+      placeholder: 'Комментарий учителя',
+      'aria-label': 'Комментарий учителя',
+      oninput: (event) => {
+        commentTouched = true;
+        draftComment = event.target.value;
+        syncGradeEditor();
+      }
+    });
+    commentInput.value = draftComment;
+
     function syncGradeEditor() {
       const styleId = styleFor(draftValue, draftStyle);
       previewBadge.className = `grade-badge grade-preview grade-${styleId}`;
       previewBadge.textContent = String(draftValue);
-      const nextOverrideExists = draftValue !== baseValue || draftStyle !== 'auto';
+      const normalizedComment = oneLine(draftComment, 240);
+      const baseComment = baseCommentFor(draftValue, draftWorkType);
+      const commentDiffers = normalizedComment !== baseComment;
+      const workTypeDiffers = draftWorkType !== baseWorkType;
+      const nextOverrideExists =
+        draftValue !== baseValue || draftStyle !== 'auto' || commentDiffers || workTypeDiffers;
       editedTag.hidden = !nextOverrideExists;
       resetButton.disabled = !existing;
       valueButtons.forEach((button) => {
@@ -2806,9 +3383,13 @@
       styleButtons.forEach((button) => {
         button.setAttribute('aria-pressed', button.dataset.gradeStyle === draftStyle ? 'true' : 'false');
       });
+      workTypeSelect.value = draftWorkType;
       const styleLabel = (GRADE_STYLES.find((item) => item.id === draftStyle) || GRADE_STYLES[0]).label;
+      const details = [`оценка ${draftValue}`, `стиль «${styleLabel}»`];
+      if (workTypeDiffers) details.push(`тип работы «${workTypeLabel(draftWorkType)}»`);
+      if (commentDiffers) details.push('свой комментарий учителя');
       statusText.textContent = nextOverrideExists
-        ? `Будет сохранено локально: оценка ${draftValue}, стиль «${styleLabel}».`
+        ? `Будет сохранено локально: ${details.join(', ')}.`
         : `Будет использоваться базовая оценка ${baseValue}.`;
       sourceText.textContent = `Базовая оценка ${baseValue} вычисляется локально по уроку. В data.json оценки не хранятся и не изменяются.`;
     }
@@ -2862,6 +3443,18 @@
         h('p', { class: 'grade-editor-label' }, 'Цвет и акцент'),
         h('div', { class: 'grade-style-picker', role: 'group', 'aria-label': 'Стиль оценки' }, styleButtons)
       ),
+      h(
+        'div',
+        { class: 'grade-editor-block' },
+        h('label', { class: 'grade-editor-label', for: 'grade-work-type' }, 'Тип работы'),
+        workTypeSelect
+      ),
+      h(
+        'div',
+        { class: 'grade-editor-block' },
+        h('label', { class: 'grade-editor-label', for: 'grade-comment' }, 'Комментарий учителя'),
+        commentInput
+      ),
       sourceText,
       h(
         'div',
@@ -2875,7 +3468,12 @@
             class: 'btn btn-primary',
             type: 'button',
             id: 'grade-save',
-            onclick: () => saveGradeOverride(lessonId, draftValue, draftStyle)
+            onclick: () =>
+              saveGradeOverride(lessonId, draftValue, draftStyle, {
+                workType: draftWorkType,
+                comment: draftComment,
+                commentTouched
+              })
           },
           'Сохранить'
         )
@@ -3712,7 +4310,7 @@
       h('section', { class: 'settings-section' }, h('h2', { class: 'section-title' }, 'Оформление'), appearanceCard),
       h('section', { class: 'settings-section' }, h('h2', { class: 'section-title' }, 'Оценки'), renderGradesCard()),
       h('section', { class: 'settings-section' }, h('h2', { class: 'section-title' }, 'Установка'), installCard),
-      h('p', { class: 'app-foot' }, 'Школьный дневник · версия 1.3.0 · работает офлайн после первой загрузки')
+      h('p', { class: 'app-foot' }, 'Школьный дневник · версия 1.4.0 · работает офлайн после первой загрузки')
     );
     return root;
   }
@@ -4042,6 +4640,7 @@
       }
       if (!writeJSON(STORAGE_KEYS.data, state.data)) warnStorageOnce();
       writeJSON(STORAGE_KEYS.origin, state.dataOrigin);
+      refreshGradesCache();
       render();
 
       if (isBackup) {
@@ -4137,6 +4736,7 @@
     else updateChip();
 
     let ok = false;
+    let usedOfflineCache = false;
     let failure = '';
     let controller = null;
     let timer = null;
@@ -4152,6 +4752,7 @@
           response.status === 404 ? 'файл data.json не найден (HTTP 404)' : `сервер вернул HTTP ${response.status}`
         );
       }
+      const fromOfflineCache = response.headers.get('X-School-Diary-Cache') === 'fallback';
       let raw;
       try {
         raw = await response.json();
@@ -4162,12 +4763,14 @@
       if (seq !== loadSequence) return;
 
       state.data = data;
-      state.dataOrigin = 'remote';
-      state.remoteFailed = false;
-      state.lastError = '';
+      state.dataOrigin = fromOfflineCache ? 'cache' : 'remote';
+      state.remoteFailed = fromOfflineCache;
+      state.lastError = fromOfflineCache ? 'нет соединения или data.json недоступен' : '';
+      usedOfflineCache = fromOfflineCache;
       if (!writeJSON(STORAGE_KEYS.data, state.data)) warnStorageOnce();
-      writeJSON(STORAGE_KEYS.origin, 'remote');
-      ok = true;
+      writeJSON(STORAGE_KEYS.origin, state.dataOrigin);
+      refreshGradesCache();
+      ok = !fromOfflineCache;
     } catch (error) {
       if (seq !== loadSequence) return;
       state.remoteFailed = true;
@@ -4200,7 +4803,7 @@
           duration: 5500
         });
       }
-    } else if (!ok && state.data && state.online) {
+    } else if (!ok && state.data && state.online && !usedOfflineCache) {
       showToast('data.json сейчас недоступен — показаны сохранённые данные', { duration: 3500 });
     }
   }
@@ -4209,26 +4812,31 @@
 
   function chipInfo() {
     if (!state.data) {
-      return state.loading ? { text: 'Загрузка…', mode: 'loading' } : { text: 'Нет данных', mode: 'empty' };
+      return state.loading
+        ? { text: 'Загрузка…', mode: 'loading', visible: false }
+        : { text: 'Нет данных', mode: 'empty', visible: false };
     }
-    if (state.loading) return { text: 'Обновление…', mode: 'loading' };
-    if (state.online === false) return { text: 'Офлайн-копия', mode: 'offline' };
-    if (state.remoteFailed) {
-      return state.dataOrigin === 'import' || state.dataOrigin === 'backup'
-        ? { text: 'Импортировано', mode: 'ok' }
-        : { text: 'Сохранённая копия', mode: 'offline' };
+    if (state.loading) return { text: 'Обновление…', mode: 'loading', visible: false };
+    if (state.online === false || state.remoteFailed) {
+      const updated = formatUpdatedShort(state.data.updatedAt);
+      return {
+        text: updated ? `Офлайн · данные от ${updated}` : 'Офлайн · сохранённые данные',
+        mode: 'offline',
+        visible: true
+      };
     }
-    if (state.data.demo) return { text: 'Демо-данные', mode: 'demo' };
+    if (state.data.demo) return { text: 'Демо-данные', mode: 'demo', visible: false };
     if (state.dataOrigin === 'import' || state.dataOrigin === 'backup') {
-      return { text: 'Импортировано', mode: 'ok' };
+      return { text: 'Импортировано', mode: 'ok', visible: false };
     }
-    return { text: 'Актуально', mode: 'ok' };
+    return { text: 'Актуально', mode: 'ok', visible: false };
   }
 
   function updateChip() {
     if (!els.chip) return;
     const info = chipInfo();
-    els.chip.className = `status-chip status-chip-sr mode-${info.mode}`;
+    els.chip.className = `status-chip mode-${info.mode}`;
+    els.chip.hidden = !info.visible;
     const text = els.chip.querySelector('.status-text');
     if (text) text.textContent = info.text;
     const updated = state.data && state.data.updatedAt ? formatUpdated(state.data.updatedAt) : '';
@@ -4272,6 +4880,9 @@
     switch (state.tab) {
       case 'homework':
         view = renderHomework();
+        break;
+      case 'grades':
+        view = renderGrades();
         break;
       case 'events':
         view = renderEvents();
@@ -4480,6 +5091,7 @@
     state.weekStart = mondayOf(todayISO());
     state.selectedDate = todayISO();
     state.hwWeekStart = state.weekStart;
+    if (state.data) refreshGradesCache();
     initSnow(els.snowCanvas);
     bindEvents();
     applyNewYear();

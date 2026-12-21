@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const VERSION = 'v1.3.0';
+const VERSION = 'v1.4.0';
 const CACHE_NAME = `school-diary-${VERSION}`;
 const SCOPE = self.registration.scope;
 
@@ -119,8 +119,17 @@ async function networkFirstData(request) {
     cache.put(DATA_URL, response.clone()).catch(() => {});
     return response;
   } catch (error) {
-    const cached = await cache.match(DATA_URL);
-    if (cached) return cached;
+    const cached = (await cache.match(DATA_URL)) || (await cache.match(request, { ignoreSearch: true }));
+    if (cached) {
+      // Помечаем ответ, чтобы страница показала статус «Офлайн · данные от …».
+      const headers = new Headers(cached.headers);
+      headers.set('X-School-Diary-Cache', 'fallback');
+      return new Response(await cached.blob(), {
+        status: cached.status,
+        statusText: cached.statusText,
+        headers
+      });
+    }
     return new Response(JSON.stringify({ error: 'data.json недоступен без сети' }), {
       status: 503,
       headers: { 'Content-Type': 'application/json; charset=utf-8' }

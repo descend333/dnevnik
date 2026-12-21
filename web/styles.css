@@ -393,7 +393,7 @@ svg {
   height: 62px;
   padding: 0 8px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .tab {
@@ -983,12 +983,6 @@ svg {
 .segmented button:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
-}
-
-.seg-count {
-  margin-left: 4px;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.72;
 }
 
 .hw-group {
@@ -2573,13 +2567,6 @@ html[data-season="night"] .snow-canvas {
   text-overflow: ellipsis;
 }
 
-.hw-filter .seg-count {
-  flex: none;
-  margin-left: 0;
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-}
-
 @media (max-width: 350px) {
   .segmented.hw-filter {
     gap: 2px;
@@ -2590,10 +2577,6 @@ html[data-season="night"] .snow-canvas {
     gap: 3px;
     padding: 5px 2px;
     font-size: 11.5px;
-  }
-
-  .hw-filter .seg-count {
-    font-size: 10.5px;
   }
 }
 
@@ -4773,6 +4756,353 @@ html[data-theme="glass"][data-glass-tone="light"]:not(.has-wallpaper) .backdrop:
   .season-option-icon svg {
     width: 15px;
     height: 15px;
+  }
+}
+
+/* --- Статус «Офлайн · данные от …» в шапке */
+.status-chip[hidden] {
+  display: none !important;
+}
+
+.topbar > .status-chip {
+  display: flex;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: 0 16px 8px auto;
+  color: var(--warning);
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+}
+
+.topbar > .status-chip .status-dot {
+  background: var(--warning);
+}
+
+.topbar > .status-chip .status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-theme="glass"] .topbar > .status-chip {
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .topbar > .status-chip {
+  border-color: var(--warning-border);
+}
+
+/* --- Экран «Оценки» */
+
+.grades-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.grades-group-switch {
+  margin-bottom: 0;
+}
+
+.grades-cache-note {
+  margin: -2px 2px 0;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.grade-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grade-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  padding: 0 2px;
+}
+
+.grade-group-title {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+}
+
+.grade-group-sub {
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.grade-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grade-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 16px);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.grade-row.is-edited {
+  border-color: var(--warning-border);
+}
+
+.grade-row > .grade-badge {
+  width: 38px;
+  height: 38px;
+  margin-top: 1px;
+  border-radius: 11px;
+  font-size: 16px;
+}
+
+.grade-row > .grade-badge:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.grade-row > .grade-badge:disabled:hover {
+  transform: none;
+}
+
+.grade-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.grade-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.grade-row-subject {
+  margin: 0;
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 680;
+  line-height: 1.32;
+}
+
+.grade-row-top .grade-local-tag {
+  margin-bottom: 0;
+}
+
+.grade-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.grade-type-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.grade-type-label {
+  flex: none;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.grade-type-select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 26px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: var(--surface-soft);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23818da0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 620;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.grade-type-select:hover {
+  background-color: var(--surface-hover);
+  color: var(--text);
+}
+
+.grade-type-select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.grade-type-select:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.grade-inline-reset {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 620;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.grade-inline-reset:hover {
+  text-decoration: underline;
+}
+
+.grade-inline-reset:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.grade-row-meta {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.grade-row-comment {
+  margin: 2px 0 0;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: var(--surface-soft);
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.grades-empty {
+  margin-top: 2px;
+}
+
+/* Поля листа оценки */
+#grade-work-type {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 34px 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  background-color: var(--surface);
+  background-position: right 12px center;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 560;
+}
+
+.grade-comment-input {
+  display: block;
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.grade-comment-input::placeholder {
+  color: var(--text-3);
+  opacity: 0.85;
+}
+
+.grade-comment-input:focus {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+[data-theme="glass"] .grade-row {
+  -webkit-backdrop-filter: blur(var(--glass-blur, 22px)) saturate(var(--glass-saturate, 170%));
+  backdrop-filter: blur(var(--glass-blur, 22px)) saturate(var(--glass-saturate, 170%));
+}
+
+[data-theme="glass"] .grade-type-select {
+  background-color: rgb(var(--glass-rgb, 255 255 255) / 0.12);
+  border-color: var(--border);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .grade-type-select {
+  background-color: rgb(255 255 255 / 0.55);
+}
+
+[data-theme="glass"] #grade-work-type,
+[data-theme="glass"] .grade-comment-input {
+  background-color: rgba(8, 14, 28, 0.42);
+}
+
+[data-theme="glass"][data-glass-tone="light"] #grade-work-type,
+[data-theme="glass"][data-glass-tone="light"] .grade-comment-input {
+  background-color: rgb(255 255 255 / 0.62);
+}
+
+@media (max-width: 420px) {
+  .grade-row {
+    gap: 9px;
+    padding: 11px;
+  }
+
+  .grade-row > .grade-badge {
+    width: 35px;
+    height: 35px;
+    font-size: 15px;
+  }
+
+  .grade-row-subject {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 350px) {
+  .tab-label {
+    font-size: 9.5px;
+    letter-spacing: -0.01em;
+  }
+
+  .tab-icon {
+    width: 40px;
   }
 }
 
