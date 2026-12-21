@@ -6,10 +6,12 @@
     data: 'schoolDiary.data.v1',
     origin: 'schoolDiary.origin.v1',
     local: 'schoolDiary.local.v1',
-    settings: 'schoolDiary.settings.v1'
+    settings: 'schoolDiary.settings.v1',
+    appearance: 'schoolDiary.appearance.v1',
+    grades: 'schoolDiary.grades.v1'
   };
   const TAB_IDS = ['schedule', 'homework', 'events', 'settings'];
-  const MAX_LENGTH = { room: 40, theme: 160, note: 600 };
+  const MAX_LENGTH = { room: 40, theme: 160, note: 600, profileName: 32, profileSubtitle: 40 };
   const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
   const MAX_WALLPAPER_BYTES = 15 * 1024 * 1024;
   const THEME_IDS = ['light', 'dark', 'glass'];
@@ -20,6 +22,33 @@
   const WALLPAPER_DB_VERSION = 1;
   const WALLPAPER_STORE = 'wallpapers';
   const WALLPAPER_RECORD_ID = 'current';
+  const AVATAR_RECORD_ID = 'avatar';
+
+  const GLASS_DEFAULTS = { blur: 22, transparency: 65, veil: 20, tone: 'dark' };
+  const GLASS_BLUR_MIN = 0;
+  const GLASS_BLUR_MAX = 40;
+  const GLASS_TRANSPARENCY_MAX = 100;
+  const GLASS_VEIL_MAX = 70;
+  const GLASS_TONES = ['dark', 'light'];
+  const ICON_STYLES = ['outline', 'fill'];
+  const SEASONS = ['none', 'winter', 'holiday', 'night'];
+  const SEASON_LABELS = {
+    none: 'Без декора',
+    winter: 'Зима',
+    holiday: 'Праздник',
+    night: 'Ночь'
+  };
+  const GRADE_VALUES = [5, 4, 3, 2];
+  const GRADE_STYLES = [
+    { id: 'auto', label: 'Авто' },
+    { id: 'blue', label: 'Синий' },
+    { id: 'emerald', label: 'Зелёный' },
+    { id: 'amber', label: 'Янтарный' },
+    { id: 'rose', label: 'Красный' },
+    { id: 'violet', label: 'Фиолетовый' }
+  ];
+  const GRADE_STYLE_IDS = GRADE_STYLES.map((item) => item.id);
+  const GRADE_DEFAULT_STYLE = { 5: 'emerald', 4: 'blue', 3: 'amber', 2: 'rose' };
 
   const MONTHS_NOM = [
     'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
@@ -71,7 +100,12 @@
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.8 7.2-4.4M8.4 13.2l7.2 4.4"/></svg>',
     more: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',
     runner: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15" cy="4.5" r="1.9"/><path d="m13.2 8.2-3.4 2.1 1.4 3.2-3.1 2.4"/><path d="m12.8 9.6 2.7 2.2 2.9-.4"/><path d="m11.2 13.5 2.9 2.4-.9 3.8"/><path d="m9.6 15.7-2.9 3.4"/></svg>',
-    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>'
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c1.6-3.7 4.5-5.5 8-5.5s6.4 1.8 8 5.5"/></svg>',
+    mobile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 5.5h3M11 18.2h2"/></svg>',
+    volume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a7.8 7.8 0 0 1 0 11"/></svg>',
+    palette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2.2-.8 2.2-1.9 0-.7-.3-1.2-.7-1.7-.4-.5-.6-.9-.6-1.4 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.1 17 3 12 3z"/><circle cx="7.8" cy="10.2" r="1"/><circle cx="10.6" cy="7.1" r="1"/><circle cx="14.6" cy="7.3" r="1"/><circle cx="17" cy="10.4" r="1"/></svg>',
+    snow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8"/><path d="m9.4 4 2.6 2.2L14.6 4M9.4 20l2.6-2.2 2.6 2.2M4.5 11l2.7-1.7-.5-3.1M19.5 13l-2.7 1.7.5 3.1M4.5 13l2.7 1.7-.5 3.1M19.5 11l-2.7-1.7.5-3.1"/></svg>'
   };
 
   const els = {};
@@ -79,7 +113,10 @@
   let installPrompt = null;
   let lastFocused = null;
   let activeLessonId = null;
+  let activeGradeLessonId = null;
   let wallpaperObjectUrl = null;
+  let avatarObjectUrl = null;
+  let audioContext = null;
 
   const state = {
     data: null,
@@ -90,8 +127,20 @@
     lastError: '',
     online: typeof navigator.onLine === 'boolean' ? navigator.onLine : true,
     local: { homeworkDone: {}, lessonEdits: {} },
+    gradeOverrides: {},
     settings: { theme: 'light', wallpaperDim: WALLPAPER_DIM_DEFAULT, newYear: false },
+    appearance: {
+      glassBlur: GLASS_DEFAULTS.blur,
+      glassTransparency: GLASS_DEFAULTS.transparency,
+      glassVeil: GLASS_DEFAULTS.veil,
+      glassTone: GLASS_DEFAULTS.tone,
+      season: 'none',
+      iconStyle: 'outline',
+      sound: false,
+      profile: { name: '', subtitle: '', hideName: false }
+    },
     wallpaper: { supported: true, loaded: false, busy: false, url: '', name: '', size: 0, error: '' },
+    avatar: { supported: true, loaded: false, busy: false, url: '', error: '' },
     tab: 'schedule',
     weekStart: null,
     selectedDate: null,
@@ -108,7 +157,11 @@
     const template = document.createElement('template');
     template.innerHTML = ICONS[name] || '';
     const node = template.content.firstElementChild;
-    if (node && className) node.setAttribute('class', className);
+    if (node) {
+      const classes = ['ui-icon'];
+      if (className) classes.push(className);
+      node.setAttribute('class', classes.join(' '));
+    }
     return node;
   }
 
@@ -612,11 +665,79 @@
     return state.data.lessons.map(effectiveLesson);
   }
 
+  function gradeOverrideCount() {
+    const lessons = state.data && Array.isArray(state.data.lessons) ? state.data.lessons : [];
+    if (!lessons.length) return 0;
+    const ids = new Set(lessons.map((lesson) => lesson && lesson.id).filter(Boolean));
+    let count = 0;
+    for (const id of Object.keys(state.gradeOverrides)) {
+      if (ids.has(id)) count += 1;
+    }
+    return count;
+  }
+
   function localCounts() {
     return {
       done: Object.keys(state.local.homeworkDone).length,
-      edits: Object.keys(state.local.lessonEdits).length
+      edits: Object.keys(state.local.lessonEdits).length,
+      grades: gradeOverrideCount()
     };
+  }
+
+  // --- Локальные оценки: базовая оценка вычисляется из урока, правки хранятся отдельно
+
+  function sanitizeGradeOverride(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const value = Number(raw.value);
+    if (!GRADE_VALUES.includes(value)) return null;
+    const clean = { value };
+    if (typeof raw.style === 'string' && GRADE_STYLE_IDS.includes(raw.style)) clean.style = raw.style;
+    return clean;
+  }
+
+  function sanitizeGradeOverrides(raw, lessons) {
+    const clean = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return clean;
+    let allowed = null;
+    if (Array.isArray(lessons)) {
+      allowed = new Set(lessons.map((lesson) => lesson && lesson.id).filter(Boolean));
+    }
+    for (const [id, override] of Object.entries(raw)) {
+      if (typeof id !== 'string' || !id || id.length > 120) continue;
+      if (allowed && !allowed.has(id)) continue;
+      const parsed = sanitizeGradeOverride(override);
+      if (parsed) clean[id] = parsed;
+    }
+    return clean;
+  }
+
+  function persistGradeOverrides() {
+    if (!writeJSON(STORAGE_KEYS.grades, state.gradeOverrides)) warnStorageOnce();
+  }
+
+  function baseGradeForLesson(lesson) {
+    const key = `${lesson && lesson.id ? lesson.id : ''}|${lesson && lesson.date ? lesson.date : ''}`;
+    let hash = 2166136261;
+    for (let index = 0; index < key.length; index += 1) {
+      hash ^= key.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    const roll = (hash >>> 0) % 100;
+    if (roll < 34) return 5;
+    if (roll < 72) return 4;
+    if (roll < 92) return 3;
+    return 2;
+  }
+
+  function resolveLessonGrade(lesson) {
+    const baseValue = baseGradeForLesson(lesson);
+    const override = sanitizeGradeOverride(state.gradeOverrides[lesson.id]);
+    if (!override) {
+      return { value: baseValue, style: GRADE_DEFAULT_STYLE[baseValue], edited: false, baseValue };
+    }
+    const style =
+      override.style && override.style !== 'auto' ? override.style : GRADE_DEFAULT_STYLE[override.value];
+    return { value: override.value, style, edited: true, baseValue };
   }
 
   function capitalize(text) {
@@ -735,6 +856,7 @@
     if (done) state.local.homeworkDone[id] = true;
     else delete state.local.homeworkDone[id];
     persistLocal();
+    playFeedback('homework');
     render();
 
     if (done) {
@@ -1318,6 +1440,10 @@
     if (lesson.room) meta.push(`каб. ${lesson.room}`);
     const linked = linkedHomeworkForLesson(lesson);
     const editLabel = `Редактировать урок: ${lesson.subject}${lesson.start ? `, ${lesson.start}` : ''}`;
+    const grade = resolveLessonGrade(lesson);
+    const gradeLabel = `Оценка ${grade.value} по предмету ${lesson.subject}${
+      grade.edited ? ', изменено локально' : ''
+    }. Нажмите, чтобы изменить`;
 
     return h(
       'article',
@@ -1333,6 +1459,23 @@
           'div',
           { class: 'ml-lesson-title-row' },
           h('h3', { class: 'ml-lesson-subject' }, lesson.subject),
+          h(
+            'button',
+            {
+              class: `grade-badge grade-${grade.style}${grade.edited ? ' is-edited' : ''}`,
+              type: 'button',
+              dataset: { gradeLesson: lesson.id },
+              title: grade.edited ? 'Оценка изменена локально — нажмите, чтобы изменить' : 'Нажмите, чтобы изменить оценку',
+              'aria-label': gradeLabel,
+              onclick: (event) => {
+                event.stopPropagation();
+                openGradeSheet(lesson.id);
+              }
+            },
+            h('span', { class: 'grade-badge-value' }, String(grade.value)),
+            grade.edited ? h('span', { class: 'grade-badge-dot', 'aria-hidden': 'true' }) : null,
+            grade.edited ? h('span', { class: 'status-chip-sr' }, 'Изменено локально') : null
+          ),
           edited ? h('span', { class: 'badge-edited' }, 'изменено') : null
         ),
         lesson.theme ? h('p', { class: 'ml-lesson-theme' }, lesson.theme) : null,
@@ -1563,6 +1706,272 @@
     if (Number.isFinite(dim)) clean.wallpaperDim = Math.max(0, Math.min(WALLPAPER_DIM_MAX, Math.round(dim)));
     clean.newYear = raw.newYear === true;
     return clean;
+  }
+
+  function sanitizeAppearance(raw, legacyNewYear) {
+    const clean = {
+      glassBlur: GLASS_DEFAULTS.blur,
+      glassTransparency: GLASS_DEFAULTS.transparency,
+      glassVeil: GLASS_DEFAULTS.veil,
+      glassTone: GLASS_DEFAULTS.tone,
+      season: legacyNewYear === true ? 'holiday' : 'none',
+      iconStyle: 'outline',
+      sound: false,
+      profile: { name: '', subtitle: '', hideName: false }
+    };
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return clean;
+    const blur = Number(raw.glassBlur);
+    if (Number.isFinite(blur)) {
+      clean.glassBlur = Math.max(GLASS_BLUR_MIN, Math.min(GLASS_BLUR_MAX, Math.round(blur)));
+    }
+    const transparency = Number(raw.glassTransparency);
+    if (Number.isFinite(transparency)) {
+      clean.glassTransparency = Math.max(0, Math.min(GLASS_TRANSPARENCY_MAX, Math.round(transparency)));
+    }
+    const veil = Number(raw.glassVeil);
+    if (Number.isFinite(veil)) clean.glassVeil = Math.max(0, Math.min(GLASS_VEIL_MAX, Math.round(veil)));
+    if (GLASS_TONES.includes(raw.glassTone)) clean.glassTone = raw.glassTone;
+    if (SEASONS.includes(raw.season)) clean.season = raw.season;
+    if (ICON_STYLES.includes(raw.iconStyle)) clean.iconStyle = raw.iconStyle;
+    clean.sound = raw.sound === true;
+    if (raw.profile && typeof raw.profile === 'object' && !Array.isArray(raw.profile)) {
+      if (typeof raw.profile.name === 'string') clean.profile.name = oneLine(raw.profile.name, MAX_LENGTH.profileName);
+      if (typeof raw.profile.subtitle === 'string') {
+        clean.profile.subtitle = oneLine(raw.profile.subtitle, MAX_LENGTH.profileSubtitle);
+      }
+      clean.profile.hideName = raw.profile.hideName === true;
+    }
+    return clean;
+  }
+
+  function persistAppearance() {
+    if (!writeJSON(STORAGE_KEYS.appearance, state.appearance)) warnStorageOnce();
+  }
+
+  function glassCardAlpha() {
+    const transparency = Math.max(0, Math.min(GLASS_TRANSPARENCY_MAX, state.appearance.glassTransparency));
+    return Number((0.49 - transparency * 0.0045).toFixed(3));
+  }
+
+  function applyAppearance() {
+    const appearance = state.appearance;
+    const root = document.documentElement;
+    root.dataset.iconStyle = appearance.iconStyle === 'fill' ? 'fill' : 'outline';
+    root.dataset.glassTone = appearance.glassTone === 'light' ? 'light' : 'dark';
+    root.dataset.season = SEASONS.includes(appearance.season) ? appearance.season : 'none';
+    root.style.setProperty('--glass-blur', `${appearance.glassBlur}px`);
+    root.style.setProperty('--glass-alpha', String(glassCardAlpha()));
+    root.style.setProperty('--glass-veil', String(appearance.glassVeil / 100));
+    root.classList.toggle('season-night', appearance.season === 'night');
+    applyProfile();
+  }
+
+  function updateGlassRangeValue(inputId, valueId, text) {
+    const range = document.getElementById(inputId);
+    if (range) {
+      const value = String(state.appearance[range.dataset.glassKey] ?? range.value);
+      if (range.value !== value) range.value = value;
+      range.setAttribute('aria-valuetext', text);
+    }
+    const label = document.getElementById(valueId);
+    if (label) label.textContent = text;
+  }
+
+  function setGlassSetting(key, value) {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return;
+    if (key === 'glassBlur') {
+      state.appearance.glassBlur = Math.max(GLASS_BLUR_MIN, Math.min(GLASS_BLUR_MAX, Math.round(parsed)));
+      updateGlassRangeValue('glass-blur', 'glass-blur-value', `${state.appearance.glassBlur} px`);
+    } else if (key === 'glassTransparency') {
+      state.appearance.glassTransparency = Math.max(
+        0,
+        Math.min(GLASS_TRANSPARENCY_MAX, Math.round(parsed))
+      );
+      updateGlassRangeValue(
+        'glass-opacity',
+        'glass-opacity-value',
+        `${state.appearance.glassTransparency}%`
+      );
+    } else if (key === 'glassVeil') {
+      state.appearance.glassVeil = Math.max(0, Math.min(GLASS_VEIL_MAX, Math.round(parsed)));
+      updateGlassRangeValue('glass-veil', 'glass-veil-value', `${state.appearance.glassVeil}%`);
+    } else {
+      return;
+    }
+    applyAppearance();
+    persistAppearance();
+  }
+
+  function setGlassTone(tone) {
+    if (!GLASS_TONES.includes(tone) || state.appearance.glassTone === tone) return;
+    state.appearance.glassTone = tone;
+    persistAppearance();
+    applyAppearance();
+    if (state.tab === 'settings') render();
+  }
+
+  function setSeason(season) {
+    if (!SEASONS.includes(season)) return;
+    const changed = state.appearance.season !== season;
+    state.appearance.season = season;
+    state.settings.newYear = season === 'holiday';
+    if (season === 'night' && state.settings.theme !== 'dark') state.settings.theme = 'dark';
+    persistAppearance();
+    persistSettings();
+    applyTheme();
+    applyAppearance();
+    applyNewYear();
+    if (state.tab === 'settings') render();
+    if (changed) {
+      const message =
+        season === 'winter'
+          ? 'Включена зимняя атмосфера: мягкий снег без гирлянды'
+          : season === 'holiday'
+            ? 'Праздничный декор: снег и гирлянда'
+            : season === 'night'
+              ? 'Ночной режим: тёмная тема и спокойный снег'
+              : 'Декор отключён';
+      showToast(message);
+    }
+  }
+
+  function setIconStyle(style) {
+    if (!ICON_STYLES.includes(style) || state.appearance.iconStyle === style) return;
+    state.appearance.iconStyle = style;
+    persistAppearance();
+    applyAppearance();
+    if (state.tab === 'settings') render();
+  }
+
+  function setSound(enabled) {
+    const next = Boolean(enabled);
+    if (state.appearance.sound === next) return;
+    state.appearance.sound = next;
+    persistAppearance();
+    if (next) playFeedback('toggle');
+    if (state.tab === 'settings') render();
+  }
+
+  function playFeedback(kind) {
+    if (!state.appearance.sound) return;
+    try {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtor) {
+        if (!audioContext) audioContext = new AudioCtor();
+        if (audioContext.state === 'suspended') {
+          const resumed = audioContext.resume();
+          if (resumed && typeof resumed.catch === 'function') resumed.catch(() => {});
+        }
+        const now = audioContext.currentTime;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        const pulse = kind === 'homework' ? 1.17 : 1;
+        oscillator.type = kind === 'homework' ? 'triangle' : 'sine';
+        oscillator.frequency.setValueAtTime((kind === 'homework' ? 740 : 520) * pulse, now);
+        oscillator.frequency.exponentialRampToValueAtTime(320 * pulse, now + 0.055);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(kind === 'homework' ? 0.05 : 0.035, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + 0.09);
+      }
+    } catch (_error) {
+      // Web Audio недоступен или заблокирован — молча пропускаем.
+    }
+    try {
+      if (navigator && typeof navigator.vibrate === 'function') {
+        const played = navigator.vibrate(kind === 'homework' ? 14 : 8);
+        if (played === false) {
+          // Устройство отклонило вибрацию (например, нет разрешения) — это нормально.
+        }
+      }
+    } catch (_error) {
+      // Вибрация не поддерживается — молча пропускаем.
+    }
+  }
+
+  // --- Профиль: имя, подпись, аватар и маскировка ФИО
+
+  function profileInitials() {
+    const name = state.appearance.profile.name || 'Моя школа';
+    const parts = name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2);
+    return parts.map((part) => part.charAt(0).toUpperCase()).join('') || 'МШ';
+  }
+
+  function applyProfile() {
+    const appearance = state.appearance;
+    const profile = appearance.profile;
+    const hidden = profile.hideName === true;
+    const root = document.documentElement;
+    root.classList.toggle('profile-hidden', hidden);
+    root.dataset.season = SEASONS.includes(appearance.season) ? appearance.season : 'none';
+
+    const nameEl = document.getElementById('profile-name');
+    if (nameEl) nameEl.textContent = hidden ? 'Скрыто' : profile.name || 'Моя школа';
+    const subEl = document.getElementById('profile-sub');
+    if (subEl) subEl.textContent = hidden ? 'ФИО скрыто' : profile.subtitle || 'Ученик';
+    const avatarEl = document.getElementById('profile-avatar');
+    if (avatarEl) {
+      const image = avatarEl.querySelector('img');
+      const initials = avatarEl.querySelector('.avatar-initials');
+      const hasImage = Boolean(state.avatar.url && image);
+      if (image) {
+        if (state.avatar.url) {
+          if (image.getAttribute('src') !== state.avatar.url) image.src = state.avatar.url;
+          image.hidden = false;
+          image.alt = hidden ? 'Аватар профиля (ФИО скрыто)' : `Аватар: ${profile.name || 'Моя школа'}`;
+        } else {
+          image.hidden = true;
+          image.removeAttribute('src');
+          image.alt = '';
+        }
+      }
+      if (initials) {
+        initials.hidden = hasImage;
+        initials.textContent = hidden ? '—' : profileInitials();
+      }
+    }
+  }
+
+  function persistProfile() {
+    persistAppearance();
+    applyProfile();
+  }
+
+  function setProfileName(value) {
+    state.appearance.profile.name = oneLine(value, MAX_LENGTH.profileName);
+    persistProfile();
+    const preview = document.getElementById('profile-preview-avatar');
+    if (preview && !state.avatar.url) {
+      const initials = preview.querySelector('.avatar-initials');
+      if (initials) {
+        initials.textContent = state.appearance.profile.hideName ? '—' : profileInitials();
+      }
+    }
+    const status = document.getElementById('profile-status');
+    if (status) status.textContent = state.appearance.profile.name ? 'Имя сохранено' : 'Используется имя по умолчанию';
+  }
+
+  function setProfileSubtitle(value) {
+    state.appearance.profile.subtitle = oneLine(value, MAX_LENGTH.profileSubtitle);
+    persistProfile();
+    const status = document.getElementById('profile-status');
+    if (status) status.textContent = state.appearance.profile.subtitle ? 'Подпись сохранена' : 'Используется подпись «Ученик»';
+  }
+
+  function setHideName(enabled) {
+    const next = Boolean(enabled);
+    if (state.appearance.profile.hideName === next) return;
+    state.appearance.profile.hideName = next;
+    persistAppearance();
+    applyProfile();
+    if (state.tab === 'settings') render();
   }
 
   function applyTheme() {
@@ -1820,6 +2229,122 @@
     }
   }
 
+  // --- Аватар профиля в том же IndexedDB (ключ avatar)
+
+  function readAvatarRecord() {
+    return wallpaperDBRequest('readonly', (store) => store.get(AVATAR_RECORD_ID));
+  }
+
+  function writeAvatarRecord(record) {
+    return wallpaperDBRequest('readwrite', (store) => store.put(record));
+  }
+
+  function deleteAvatarRecord() {
+    return wallpaperDBRequest('readwrite', (store) => store.delete(AVATAR_RECORD_ID));
+  }
+
+  function applyAvatarRecord(record) {
+    const blob = record && record.blob instanceof Blob ? record.blob : null;
+    if (avatarObjectUrl) {
+      URL.revokeObjectURL(avatarObjectUrl);
+      avatarObjectUrl = null;
+    }
+    if (!blob) {
+      state.avatar.url = '';
+      applyProfile();
+      return;
+    }
+    avatarObjectUrl = URL.createObjectURL(blob);
+    state.avatar.url = avatarObjectUrl;
+    applyProfile();
+  }
+
+  async function initAvatar() {
+    if (!('indexedDB' in window)) {
+      state.avatar.supported = false;
+      state.avatar.loaded = true;
+      state.avatar.error = 'IndexedDB недоступен в этом браузере — аватар сохранить не получится.';
+      if (state.tab === 'settings') render();
+      return;
+    }
+    try {
+      const record = await readAvatarRecord();
+      if (record && record.blob instanceof Blob) applyAvatarRecord(record);
+      else applyAvatarRecord(null);
+    } catch (error) {
+      state.avatar.error = 'Не удалось загрузить сохранённый аватар из хранилища браузера.';
+      console.warn('Аватар не загружен:', error);
+      applyAvatarRecord(null);
+    } finally {
+      state.avatar.loaded = true;
+      if (state.tab === 'settings') render();
+    }
+  }
+
+  async function setAvatarFromFile(file) {
+    if (!file || state.avatar.busy) return;
+    if (!state.avatar.supported) {
+      showToast('Аватар нельзя сохранить: IndexedDB недоступен в этом браузере', { tone: 'error', duration: 4500 });
+      return;
+    }
+    if (typeof file.type !== 'string' || !file.type.startsWith('image/')) {
+      showToast('Выберите файл изображения (JPG, PNG или WebP)', { tone: 'error', duration: 4500 });
+      return;
+    }
+    if (file.size > MAX_WALLPAPER_BYTES) {
+      showToast('Изображение больше 15 МБ — выберите файл поменьше', { tone: 'error', duration: 4500 });
+      return;
+    }
+    state.avatar.busy = true;
+    state.avatar.error = '';
+    if (state.tab === 'settings') render();
+    try {
+      const decodable = await canDecodeImage(file);
+      if (!decodable) {
+        state.avatar.error = 'Браузер не смог открыть это изображение. Выберите JPG, PNG или WebP.';
+        showToast('Не удалось распознать изображение', { tone: 'error', duration: 4500 });
+        return;
+      }
+      const record = {
+        id: AVATAR_RECORD_ID,
+        blob: file,
+        name: typeof file.name === 'string' && file.name ? file.name.slice(0, 120) : 'Аватар',
+        type: file.type,
+        size: file.size,
+        updatedAt: Date.now()
+      };
+      await writeAvatarRecord(record);
+      applyAvatarRecord(record);
+      showToast('Аватар обновлён');
+    } catch (error) {
+      state.avatar.error = 'Не удалось сохранить аватар: хранилище браузера недоступно или переполнено.';
+      console.warn('Аватар не сохранён:', error);
+      showToast('Не удалось сохранить аватар в браузере', { tone: 'error', duration: 4500 });
+    } finally {
+      state.avatar.busy = false;
+      if (state.tab === 'settings') render();
+    }
+  }
+
+  async function removeAvatar() {
+    if (state.avatar.busy || !state.avatar.url) return;
+    state.avatar.busy = true;
+    state.avatar.error = '';
+    if (state.tab === 'settings') render();
+    try {
+      await deleteAvatarRecord();
+      applyAvatarRecord(null);
+      showToast('Аватар удалён');
+    } catch (error) {
+      state.avatar.error = 'Не удалось удалить аватар из хранилища браузера.';
+      console.warn('Аватар не удалён:', error);
+      showToast('Не удалось удалить аватар из хранилища', { tone: 'error', duration: 4500 });
+    } finally {
+      state.avatar.busy = false;
+      if (state.tab === 'settings') render();
+    }
+  }
+
   // --- Новогодний режим: гирлянда (CSS/SVG) и снег на canvas
 
   const SNOW_TIERS = [
@@ -1835,6 +2360,7 @@
     raf: 0,
     running: false,
     enabled: false,
+    intensity: 1,
     reduced: false,
     width: 0,
     height: 0,
@@ -1881,7 +2407,7 @@
     snow.canvas.width = Math.max(1, Math.round(width * snow.dpr));
     snow.canvas.height = Math.max(1, Math.round(height * snow.dpr));
     snow.ctx.setTransform(snow.dpr, 0, 0, snow.dpr, 0, 0);
-    const count = snowCount(width, height);
+    const count = Math.max(14, Math.round(snowCount(width, height) * (snow.intensity || 1)));
     snow.flakes = [];
     for (let i = 0; i < count; i += 1) snow.flakes.push(makeSnowFlake(width, height, true));
   }
@@ -1947,10 +2473,18 @@
     snow.raf = window.requestAnimationFrame(stepSnow);
   }
 
+  function snowEnabledForSeason(season) {
+    return season === 'winter' || season === 'holiday' || season === 'night';
+  }
+
   function applyNewYear() {
-    const enabled = state.settings.newYear === true;
-    document.documentElement.classList.toggle('new-year', enabled);
+    const season = SEASONS.includes(state.appearance.season) ? state.appearance.season : 'none';
+    const holidayActive = season === 'holiday';
+    const enabled = snowEnabledForSeason(season);
+    document.documentElement.classList.toggle('new-year', holidayActive);
+    document.documentElement.dataset.season = season;
     snow.enabled = enabled;
+    snow.intensity = season === 'night' ? 0.55 : 1;
     if (!snow.canvas) return;
     if (!enabled) {
       clearSnow();
@@ -1965,7 +2499,11 @@
     const next = Boolean(enabled);
     if (state.settings.newYear === next) return;
     state.settings.newYear = next;
+    if (next) state.appearance.season = 'holiday';
+    else if (state.appearance.season === 'holiday') state.appearance.season = 'none';
     persistSettings();
+    persistAppearance();
+    applyAppearance();
     applyNewYear();
     if (state.tab === 'settings') render();
   }
@@ -2067,6 +2605,679 @@
     persistLocal();
     render();
     showToast('Правки уроков сброшены');
+  }
+
+  async function resetAppearance() {
+    const confirmed = window.confirm(
+      'Сбросить оформление к значениям по умолчанию? Темы, стекло, декор, иконки, звук и профиль вернутся к исходным. Обои и аватар будут удалены из хранилища браузера. Оценки, отметки ДЗ, правки уроков и data.json не изменятся.'
+    );
+    if (!confirmed) return;
+    try {
+      localStorage.removeItem(STORAGE_KEYS.appearance);
+    } catch (_error) {
+      // localStorage может быть недоступен — состояние всё равно сбросим в памяти.
+    }
+    state.settings.theme = 'light';
+    state.settings.newYear = false;
+    state.settings.wallpaperDim = WALLPAPER_DIM_DEFAULT;
+    persistSettings();
+    state.appearance = sanitizeAppearance(null, false);
+    persistAppearance();
+    applyTheme();
+    applyWallpaperDim();
+    applyAppearance();
+    applyNewYear();
+
+    let mediaCleared = true;
+    try {
+      if ('indexedDB' in window) {
+        await deleteWallpaperRecord();
+        await deleteAvatarRecord();
+      }
+      applyWallpaperRecord(null);
+      applyAvatarRecord(null);
+    } catch (error) {
+      mediaCleared = false;
+      console.warn('Не удалось очистить обои или аватар:', error);
+    }
+    render();
+    showToast(
+      mediaCleared
+        ? 'Оформление сброшено. Оценки, отметки ДЗ и data.json сохранены.'
+        : 'Оформление сброшено, но обои или аватар не удалось очистить из хранилища.',
+      { duration: 4500 }
+    );
+  }
+
+  function resetAllGrades() {
+    if (!Object.keys(state.gradeOverrides).length) return;
+    if (!window.confirm('Сбросить все локальные правки оценок? Будут показаны базовые оценки.')) return;
+    state.gradeOverrides = {};
+    persistGradeOverrides();
+    render();
+    showToast('Все правки оценок сброшены');
+  }
+
+  function resetGradeOverride(lessonId) {
+    if (!state.gradeOverrides[lessonId]) return;
+    delete state.gradeOverrides[lessonId];
+    persistGradeOverrides();
+    render();
+    showToast('Оценка возвращена к базовой');
+  }
+
+  function formatLessonDateShort(dateISO) {
+    const date = parseISO(dateISO);
+    if (!date) return '';
+    return `${pad2(date.getDate())}.${pad2(date.getMonth() + 1)}`;
+  }
+
+  // ------------------------------------------------------------------ Лист локальной оценки
+
+  function closeGradeSheet(restoreFocus = true) {
+    if (!activeGradeLessonId && !els.sheetRoot.firstChild) return;
+    const trigger = lastFocused;
+    els.sheetRoot.replaceChildren();
+    document.body.classList.remove('sheet-open');
+    els.app.inert = false;
+    activeGradeLessonId = null;
+    lastFocused = null;
+    if (restoreFocus && trigger && document.contains(trigger)) {
+      trigger.focus({ preventScroll: true });
+    }
+  }
+
+  function closeAnySheet(restoreFocus = true) {
+    if (activeLessonId) closeLessonSheet(restoreFocus);
+    else if (activeGradeLessonId) closeGradeSheet(restoreFocus);
+  }
+
+  function saveGradeOverride(lessonId, value, style) {
+    const lesson = state.data ? state.data.lessons.find((item) => item.id === lessonId) : null;
+    if (!lesson) return;
+    const baseValue = baseGradeForLesson(lesson);
+    const validValue = GRADE_VALUES.includes(Number(value)) ? Number(value) : baseValue;
+    const validStyle = GRADE_STYLE_IDS.includes(style) ? style : 'auto';
+    const hasOverride = validValue !== baseValue || validStyle !== 'auto';
+    if (hasOverride) {
+      state.gradeOverrides[lessonId] =
+        validStyle === 'auto' ? { value: validValue } : { value: validValue, style: validStyle };
+    } else {
+      delete state.gradeOverrides[lessonId];
+    }
+    persistGradeOverrides();
+    closeGradeSheet(false);
+    render();
+    els.main.focus({ preventScroll: true });
+    showToast(hasOverride ? 'Оценка сохранена локально' : 'Оценка возвращена к базовой');
+  }
+
+  function resetGradeOverrideFromSheet(lessonId) {
+    delete state.gradeOverrides[lessonId];
+    persistGradeOverrides();
+    closeGradeSheet(false);
+    render();
+    els.main.focus({ preventScroll: true });
+    showToast('Оценка сброшена');
+  }
+
+  function openGradeSheet(lessonId) {
+    if (!state.data) return;
+    const lesson = state.data.lessons.find((item) => item.id === lessonId);
+    if (!lesson) return;
+    if (activeLessonId) closeLessonSheet(false);
+    if (activeGradeLessonId) closeGradeSheet(false);
+
+    activeGradeLessonId = lessonId;
+    lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const baseValue = baseGradeForLesson(lesson);
+    const current = resolveLessonGrade(lesson);
+    const existing = state.gradeOverrides[lessonId];
+    let draftValue = current.value;
+    let draftStyle = existing && existing.style ? existing.style : 'auto';
+
+    function styleFor(value, styleId) {
+      return styleId && styleId !== 'auto' ? styleId : GRADE_DEFAULT_STYLE[value];
+    }
+
+    const previewBadge = h('span', { class: 'grade-badge grade-preview', 'aria-hidden': 'true' }, String(draftValue));
+    const editedTag = h('span', { class: 'grade-local-tag' }, 'Изменено локально');
+    const statusText = h('p', { class: 'grade-sheet-status-text' });
+    const sourceText = h('p', { class: 'sheet-source' });
+    const resetButton = h(
+      'button',
+      {
+        class: 'btn btn-danger-ghost btn-small',
+        type: 'button',
+        id: 'grade-reset',
+        onclick: () => resetGradeOverrideFromSheet(lessonId)
+      },
+      'Сбросить оценку'
+    );
+
+    const valueButtons = GRADE_VALUES.map((value) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          dataset: { gradeValue: String(value) },
+          'aria-label': `Оценка ${value}`,
+          'aria-pressed': 'false',
+          onclick: () => {
+            draftValue = value;
+            syncGradeEditor();
+          }
+        },
+        String(value)
+      )
+    );
+    const styleButtons = GRADE_STYLES.map((item) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'grade-style-option',
+          dataset: { gradeStyle: item.id },
+          'aria-pressed': 'false',
+          onclick: () => {
+            draftStyle = item.id;
+            syncGradeEditor();
+          }
+        },
+        h('span', {
+          class: `grade-style-swatch grade-${item.id === 'auto' ? 'auto' : item.id}`,
+          'aria-hidden': 'true'
+        }),
+        h('span', null, item.label)
+      )
+    );
+
+    function syncGradeEditor() {
+      const styleId = styleFor(draftValue, draftStyle);
+      previewBadge.className = `grade-badge grade-preview grade-${styleId}`;
+      previewBadge.textContent = String(draftValue);
+      const nextOverrideExists = draftValue !== baseValue || draftStyle !== 'auto';
+      editedTag.hidden = !nextOverrideExists;
+      resetButton.disabled = !existing;
+      valueButtons.forEach((button) => {
+        button.setAttribute('aria-pressed', button.dataset.gradeValue === String(draftValue) ? 'true' : 'false');
+      });
+      styleButtons.forEach((button) => {
+        button.setAttribute('aria-pressed', button.dataset.gradeStyle === draftStyle ? 'true' : 'false');
+      });
+      const styleLabel = (GRADE_STYLES.find((item) => item.id === draftStyle) || GRADE_STYLES[0]).label;
+      statusText.textContent = nextOverrideExists
+        ? `Будет сохранено локально: оценка ${draftValue}, стиль «${styleLabel}».`
+        : `Будет использоваться базовая оценка ${baseValue}.`;
+      sourceText.textContent = `Базовая оценка ${baseValue} вычисляется локально по уроку. В data.json оценки не хранятся и не изменяются.`;
+    }
+
+    const dateText = lesson.date
+      ? formatDayLong(lesson.date, { year: lesson.date.slice(0, 4) !== todayISO().slice(0, 4) })
+      : '';
+    const timeText = [lesson.start, lesson.end].filter(Boolean).join('–');
+    const eyebrow = [dateText, timeText].filter(Boolean).join(' · ');
+
+    const sheet = h(
+      'div',
+      { class: 'sheet grade-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'grade-sheet-title' },
+      h('div', { class: 'sheet-handle', 'aria-hidden': 'true' }),
+      h(
+        'div',
+        { class: 'sheet-head' },
+        h(
+          'div',
+          null,
+          eyebrow ? h('p', { class: 'sheet-eyebrow' }, eyebrow) : null,
+          h('h2', { class: 'sheet-title', id: 'grade-sheet-title' }, lesson.subject),
+          h('p', { class: 'sheet-sub' }, 'Оценка за урок · локальная правка')
+        ),
+        h(
+          'button',
+          {
+            class: 'icon-btn sheet-close',
+            type: 'button',
+            'aria-label': 'Закрыть',
+            onclick: () => closeGradeSheet(true)
+          },
+          icon('close')
+        )
+      ),
+      h(
+        'div',
+        { class: 'grade-sheet-preview' },
+        previewBadge,
+        h('div', { class: 'grade-sheet-status' }, editedTag, statusText)
+      ),
+      h(
+        'div',
+        { class: 'grade-editor-block' },
+        h('p', { class: 'grade-editor-label' }, 'Оценка'),
+        h('div', { class: 'segmented grade-value-picker', role: 'group', 'aria-label': 'Значение оценки' }, valueButtons)
+      ),
+      h(
+        'div',
+        { class: 'grade-editor-block' },
+        h('p', { class: 'grade-editor-label' }, 'Цвет и акцент'),
+        h('div', { class: 'grade-style-picker', role: 'group', 'aria-label': 'Стиль оценки' }, styleButtons)
+      ),
+      sourceText,
+      h(
+        'div',
+        { class: 'sheet-actions' },
+        resetButton,
+        h('span', { class: 'spacer' }),
+        h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => closeGradeSheet(true) }, 'Отмена'),
+        h(
+          'button',
+          {
+            class: 'btn btn-primary',
+            type: 'button',
+            id: 'grade-save',
+            onclick: () => saveGradeOverride(lessonId, draftValue, draftStyle)
+          },
+          'Сохранить'
+        )
+      )
+    );
+
+    syncGradeEditor();
+    els.sheetRoot.replaceChildren(
+      h('div', { class: 'sheet-backdrop', onclick: () => closeGradeSheet(true) }),
+      sheet
+    );
+    document.body.classList.add('sheet-open');
+    els.app.inert = true;
+    const activeValue = valueButtons.find((button) => button.getAttribute('aria-pressed') === 'true');
+    if (activeValue) activeValue.focus({ preventScroll: true });
+  }
+
+  function renderGlassControls() {
+    const a = state.appearance;
+    const slider = (id, key, label, min, max, valueText, hint) => {
+      const hintId = `${id}-hint`;
+      return h(
+        'div',
+        { class: 'appearance-slider' },
+        h(
+          'div',
+          { class: 'appearance-slider-head' },
+          h('label', { class: 'appearance-slider-label', for: id }, label),
+          h('span', { class: 'appearance-slider-value', id: `${id}-value` }, valueText)
+        ),
+        h('input', {
+          type: 'range',
+          id,
+          min: String(min),
+          max: String(max),
+          step: '1',
+          value: String(a[key]),
+          dataset: { glassKey: key },
+          'aria-label': label,
+          'aria-valuetext': valueText,
+          'aria-describedby': hintId,
+          oninput: (event) => setGlassSetting(key, event.target.value)
+        }),
+        h('p', { class: 'appearance-slider-hint', id: hintId }, hint)
+      );
+    };
+
+    return h(
+      'div',
+      { class: 'glass-controls' },
+      h(
+        'div',
+        { class: 'appearance-subhead-row' },
+        h('p', { class: 'appearance-subhead' }, 'Жидкое стекло'),
+        h('span', { class: 'appearance-badge' }, state.settings.theme === 'glass' ? 'активно' : 'для темы «Стекло»')
+      ),
+      h(
+        'p',
+        { class: 'settings-note' },
+        'Настройки стекла применяются к теме «Жидкое стекло». Ползунки меняют размытие, прозрачность карточек и затемнение фона.'
+      ),
+      h(
+        'div',
+        { class: 'glass-tone-row' },
+        h(
+          'div',
+          { class: 'settings-row-text' },
+          h('p', { class: 'settings-row-title' }, 'Вариант стекла'),
+          h('p', { class: 'settings-row-sub' }, 'Тёмное стекло — как сейчас. Светлое — полупрозрачные светлые карточки с тёмным текстом.')
+        ),
+        h(
+          'div',
+          { class: 'segmented glass-tone-switch', role: 'group', 'aria-label': 'Вариант стекла' },
+          [
+            ['dark', 'Тёмное'],
+            ['light', 'Светлое']
+          ].map(([id, label]) =>
+            h(
+              'button',
+              {
+                type: 'button',
+                dataset: { glassToneId: id },
+                'aria-pressed': a.glassTone === id ? 'true' : 'false',
+                onclick: () => setGlassTone(id)
+              },
+              label
+            )
+          )
+        )
+      ),
+      slider(
+        'glass-blur',
+        'glassBlur',
+        'Сила размытия',
+        GLASS_BLUR_MIN,
+        GLASS_BLUR_MAX,
+        `${a.glassBlur} px`,
+        'От 0 до 40 px. 0 px отключает размытие, оставляя полупрозрачные карточки.'
+      ),
+      slider(
+        'glass-opacity',
+        'glassTransparency',
+        'Прозрачность карточек',
+        0,
+        GLASS_TRANSPARENCY_MAX,
+        `${a.glassTransparency}%`,
+        '0% — плотные карточки, 100% — максимально прозрачные.'
+      ),
+      slider(
+        'glass-veil',
+        'glassVeil',
+        'Затемнение фона',
+        0,
+        GLASS_VEIL_MAX,
+        `${a.glassVeil}%`,
+        'От 0 до 70%. Приглушает фон и обои, чтобы карточки и текст читались контрастнее.'
+      )
+    );
+  }
+
+  function renderSeasonSwitch() {
+    const descriptions = {
+      none: 'Чистая тема «Моя школа» без декора и снега',
+      winter: 'Только мягкий падающий снег, без гирлянды',
+      holiday: 'Снег и праздничная гирлянда с огнями',
+      night: 'Тёмная тема и спокойный негустой снег'
+    };
+    return h(
+      'div',
+      { class: 'season-block' },
+      h(
+        'div',
+        { class: 'settings-row-text' },
+        h('p', { class: 'settings-row-title' }, 'Сезонный декор'),
+        h(
+          'p',
+          { class: 'settings-row-sub' },
+          'Пресеты меняют атмосферу целиком. «Праздник» также включает переключатель «Новогоднее настроение»; «Ночь» переключает тему на тёмную.'
+        )
+      ),
+      h(
+        'div',
+        { class: 'season-grid', role: 'group', 'aria-label': 'Сезонные пресеты' },
+        SEASONS.map((id) =>
+          h(
+            'button',
+            {
+              class: 'season-option',
+              type: 'button',
+              dataset: { seasonId: id },
+              title: descriptions[id],
+              'aria-label': `${SEASON_LABELS[id]}: ${descriptions[id]}`,
+              'aria-pressed': state.appearance.season === id ? 'true' : 'false',
+              onclick: () => setSeason(id)
+            },
+            h(
+              'span',
+              { class: 'season-option-icon', 'aria-hidden': 'true' },
+              icon(id === 'none' ? 'palette' : id === 'holiday' ? 'bell' : 'snow')
+            ),
+            h('span', { class: 'season-option-label' }, SEASON_LABELS[id])
+          )
+        )
+      )
+    );
+  }
+
+  function renderIconStyleSwitch() {
+    return h(
+      'div',
+      { class: 'settings-row settings-item' },
+      h(
+        'div',
+        { class: 'settings-row-text' },
+        h('p', { class: 'settings-row-title' }, 'Стиль иконок'),
+        h(
+          'p',
+          { class: 'settings-row-sub' },
+          '«Контур» — тонкие линейные значки. «Заливка» — более плотные заполненные иконки в навигации и карточках.'
+        )
+      ),
+      h(
+        'div',
+        { class: 'segmented icon-style-switch', role: 'group', 'aria-label': 'Стиль иконок' },
+        [
+          ['outline', 'Контур'],
+          ['fill', 'Заливка']
+        ].map(([id, label]) =>
+          h(
+            'button',
+            {
+              type: 'button',
+              dataset: { iconStyleId: id },
+              'aria-pressed': state.appearance.iconStyle === id ? 'true' : 'false',
+              onclick: () => setIconStyle(id)
+            },
+            label
+          )
+        )
+      )
+    );
+  }
+
+  function renderProfileCard() {
+    const profile = state.appearance.profile;
+    const avatar = state.avatar;
+    const hidden = profile.hideName === true;
+    const previewLabel = hidden ? '—' : profileInitials();
+    return h(
+      'div',
+      { class: 'settings-card profile-card' },
+      h(
+        'div',
+        { class: 'profile-editor-head' },
+        h(
+          'span',
+          { class: 'avatar profile-avatar-preview', id: 'profile-preview-avatar' },
+          avatar.url
+            ? h('img', { src: avatar.url, alt: hidden ? 'Аватар профиля (ФИО скрыто)' : 'Аватар профиля' })
+            : h('span', { class: 'avatar-initials', 'aria-hidden': 'true' }, previewLabel)
+        ),
+        h(
+          'div',
+          { class: 'profile-editor-info' },
+          h('p', { class: 'profile-editor-title' }, 'Профиль в шапке'),
+          h(
+            'p',
+            { class: 'settings-row-sub' },
+            'Имя и подпись показываются рядом с аватаром. Всё хранится только в этом браузере.'
+          ),
+          h(
+            'div',
+            { class: 'wallpaper-actions profile-avatar-actions' },
+            h(
+              'button',
+              {
+                class: 'btn btn-secondary btn-small',
+                type: 'button',
+                id: 'profile-avatar-pick',
+                disabled: !avatar.supported || avatar.busy,
+                onclick: () => els.avatarInput && els.avatarInput.click()
+              },
+              icon('image'),
+              avatar.busy ? 'Сохраняем…' : avatar.url ? 'Заменить аватар' : 'Выбрать аватар'
+            ),
+            h(
+              'button',
+              {
+                class: 'btn btn-danger-ghost btn-small',
+                type: 'button',
+                id: 'profile-avatar-remove',
+                disabled: !avatar.url || avatar.busy,
+                onclick: removeAvatar
+              },
+              'Удалить аватар'
+            )
+          )
+        )
+      ),
+      avatar.error ? h('p', { class: 'notice notice-error' }, avatar.error) : null,
+      h('p', { class: 'settings-note' }, 'Аватар хранится в IndexedDB браузера (до 15 МБ, JPG, PNG или WebP) и не попадает в экспорт.'),
+      h(
+        'div',
+        { class: 'form-field profile-field' },
+        h('label', { for: 'profile-name-input' }, 'Имя'),
+        h('input', {
+          type: 'text',
+          id: 'profile-name-input',
+          maxlength: String(MAX_LENGTH.profileName),
+          autocomplete: 'off',
+          placeholder: 'Моя школа',
+          value: profile.name,
+          oninput: (event) => setProfileName(event.target.value),
+          onchange: (event) => {
+            const clean = oneLine(event.target.value, MAX_LENGTH.profileName);
+            event.target.value = clean;
+            setProfileName(clean);
+          }
+        }),
+        h('p', { class: 'field-hint' }, `До ${MAX_LENGTH.profileName} символов. Пустое поле вернёт «Моя школа».`)
+      ),
+      h(
+        'div',
+        { class: 'form-field profile-field' },
+        h('label', { for: 'profile-subtitle-input' }, 'Подпись'),
+        h('input', {
+          type: 'text',
+          id: 'profile-subtitle-input',
+          maxlength: String(MAX_LENGTH.profileSubtitle),
+          autocomplete: 'off',
+          placeholder: 'Ученик',
+          value: profile.subtitle,
+          oninput: (event) => setProfileSubtitle(event.target.value),
+          onchange: (event) => {
+            const clean = oneLine(event.target.value, MAX_LENGTH.profileSubtitle);
+            event.target.value = clean;
+            setProfileSubtitle(clean);
+          }
+        }),
+        h('p', { class: 'field-hint' }, 'Например: класс, школа или короткая подпись. Пустое поле вернёт «Ученик».')
+      ),
+      h(
+        'div',
+        { class: 'settings-row profile-hide-row' },
+        h(
+          'div',
+          { class: 'settings-row-text' },
+          h('p', { class: 'settings-row-title' }, 'Скрыть ФИО'),
+          h(
+            'p',
+            { class: 'settings-row-sub' },
+            'Маскирует имя, подпись и инициалы в шапке для скриншотов: вместо них показывается «Скрыто» и «ФИО скрыто». Сам аватар остаётся. Поля выше не очищаются.'
+          )
+        ),
+        h(
+          'button',
+          {
+            class: 'switch',
+            type: 'button',
+            role: 'switch',
+            id: 'hide-name-toggle',
+            'aria-checked': hidden ? 'true' : 'false',
+            'aria-label': 'Скрыть ФИО',
+            onclick: () => setHideName(!hidden)
+          },
+          h('span', { class: 'switch-thumb', 'aria-hidden': 'true' })
+        )
+      ),
+      h('p', { class: 'settings-status-line', id: 'profile-status', role: 'status' }, 'Изменения сохраняются сразу')
+    );
+  }
+
+  function renderGradesCard() {
+    const overrides = Object.entries(state.gradeOverrides);
+    const rows = overrides
+      .map(([lessonId, override]) => {
+        const lesson = state.data ? state.data.lessons.find((item) => item.id === lessonId) : null;
+        if (!lesson) return null;
+        const grade = resolveLessonGrade(lesson);
+        const date = formatLessonDateShort(lesson.date);
+        const meta = [date, lesson.start, grade.baseValue ? `базовая ${grade.baseValue}` : ''].filter(Boolean).join(' · ');
+        return h(
+          'div',
+          { class: 'grade-override-row' },
+          h(
+            'span',
+            { class: `grade-badge grade-badge-small grade-${grade.style} is-edited`, 'aria-hidden': 'true' },
+            String(grade.value)
+          ),
+          h(
+            'div',
+            { class: 'grade-override-text' },
+            h('p', { class: 'grade-override-title' }, lesson.subject),
+            h('p', { class: 'grade-override-sub' }, meta)
+          ),
+          h(
+            'button',
+            {
+              class: 'icon-btn grade-override-reset',
+              type: 'button',
+              title: 'Сбросить оценку',
+              'aria-label': `Сбросить оценку: ${lesson.subject}`,
+              onclick: () => resetGradeOverride(lesson.id)
+            },
+            icon('close')
+          )
+        );
+      })
+      .filter(Boolean);
+
+    return h(
+      'div',
+      { class: 'settings-card grades-settings-card' },
+      h(
+        'div',
+        { class: 'settings-row-text' },
+        h('p', { class: 'settings-row-title' }, 'Локальные оценки'),
+        h(
+          'p',
+          { class: 'settings-row-sub' },
+          'В data.json оценки не хранятся, поэтому базовое значение вычисляется локально из урока. Нажмите на оценку в карточке урока, чтобы изменить её значение и цвет; правка сохранится только в этом браузере.'
+        )
+      ),
+      rows.length
+        ? h('div', { class: 'grade-override-list' }, rows)
+        : h('p', { class: 'settings-note grade-empty-note' }, 'Локальных правок оценок пока нет.'),
+      h(
+        'div',
+        { class: 'btn-row settings-actions' },
+        h(
+          'button',
+          {
+            class: 'btn btn-danger-ghost btn-small',
+            type: 'button',
+            id: 'grades-reset-all',
+            disabled: overrides.length === 0,
+            onclick: resetAllGrades
+          },
+          overrides.length ? `Сбросить все правки оценок (${overrides.length})` : 'Сбросить все правки оценок'
+        )
+      )
+    );
   }
 
   function renderSettings() {
@@ -2204,9 +3415,9 @@
 
     // --- Локальные изменения
     const localSummary =
-      local.done === 0 && local.edits === 0
+      local.done === 0 && local.edits === 0 && local.grades === 0
         ? 'Локальных отметок и правок пока нет.'
-        : `Выполнено заданий: ${local.done}. Уроков с правками: ${local.edits}.`;
+        : `Выполнено заданий: ${local.done}. Уроков с правками: ${local.edits}. Оценок изменено локально: ${local.grades}.`;
     const localCard = h(
       'div',
       { class: 'settings-card' },
@@ -2214,7 +3425,7 @@
       h(
         'p',
         { class: 'settings-note' },
-        'Отметки ДЗ и правки уроков хранятся только в этом браузере. Обновление data.json их не затрагивает, а экспорт включает их в резервную копию.'
+        'Отметки ДЗ, правки уроков и локальные оценки хранятся только в этом браузере. Обновление data.json их не затрагивает, а экспорт включает их в резервную копию.'
       ),
       h(
         'div',
@@ -2331,7 +3542,7 @@
     );
     const appearanceCard = h(
       'div',
-      { class: 'settings-card' },
+      { class: 'settings-card appearance-card' },
       h(
         'div',
         { class: 'settings-row' },
@@ -2347,6 +3558,7 @@
         ),
         renderThemeSwitch()
       ),
+      h('div', { class: 'appearance-divider', 'aria-hidden': 'true' }),
       h(
         'div',
         { class: 'settings-item' },
@@ -2364,6 +3576,10 @@
         wallpaperPanel,
         dimBlock
       ),
+      h('div', { class: 'appearance-divider', 'aria-hidden': 'true' }),
+      renderGlassControls(),
+      h('div', { class: 'appearance-divider', 'aria-hidden': 'true' }),
+      renderSeasonSwitch(),
       h(
         'div',
         { class: 'settings-row settings-item' },
@@ -2374,7 +3590,7 @@
           h(
             'p',
             { class: 'settings-row-sub' },
-            'Гирлянда с огнями вверху и падающий снег на фоне. Не влияет на данные дневника; при включённом «Уменьшении движения» снег остаётся неподвижным.'
+            'Гирлянда с огнями вверху и падающий снег на фоне. Связано с пресетом «Праздник»; при включённом «Уменьшении движения» снег остаётся неподвижным.'
           )
         ),
         h(
@@ -2389,6 +3605,59 @@
             onclick: () => setNewYear(!state.settings.newYear)
           },
           h('span', { class: 'switch-thumb', 'aria-hidden': 'true' })
+        )
+      ),
+      h('div', { class: 'appearance-divider', 'aria-hidden': 'true' }),
+      renderIconStyleSwitch(),
+      h(
+        'div',
+        { class: 'settings-row settings-item' },
+        h(
+          'div',
+          { class: 'settings-row-text' },
+          h('p', { class: 'settings-row-title' }, 'Звук и вибрация'),
+          h(
+            'p',
+            { class: 'settings-row-sub' },
+            'Тихий синтезированный клик и лёгкая вибрация при отметке домашнего задания и переключении вкладок. Если браузер или устройство не поддерживает звук либо вибрацию, просто ничего не произойдёт.'
+          )
+        ),
+        h(
+          'button',
+          {
+            class: 'switch',
+            type: 'button',
+            role: 'switch',
+            id: 'sound-toggle',
+            'aria-checked': state.appearance.sound ? 'true' : 'false',
+            'aria-label': 'Звук и вибрация',
+            onclick: () => setSound(!state.appearance.sound)
+          },
+          h('span', { class: 'switch-thumb', 'aria-hidden': 'true' })
+        )
+      ),
+      h('div', { class: 'appearance-divider', 'aria-hidden': 'true' }),
+      h(
+        'div',
+        { class: 'appearance-reset-block' },
+        h(
+          'p',
+          { class: 'settings-note' },
+          'Сброс вернёт светлую тему, стандартное стекло, «Без декора», контурные иконки, тишину и пустой профиль. Обои и аватар будут удалены из IndexedDB. Файл data.json, отметки ДЗ, правки уроков и оценки не изменятся.'
+        ),
+        h(
+          'div',
+          { class: 'btn-row settings-actions' },
+          h(
+            'button',
+            {
+              class: 'btn btn-danger-ghost btn-small',
+              type: 'button',
+              id: 'appearance-reset',
+              onclick: resetAppearance
+            },
+            'Сбросить оформление'
+          )
         )
       )
     );
@@ -2439,9 +3708,11 @@
         h('h2', { class: 'section-title' }, 'Локальные изменения'),
         localCard
       ),
+      h('section', { class: 'settings-section' }, h('h2', { class: 'section-title' }, 'Профиль'), renderProfileCard()),
       h('section', { class: 'settings-section' }, h('h2', { class: 'section-title' }, 'Оформление'), appearanceCard),
+      h('section', { class: 'settings-section' }, h('h2', { class: 'section-title' }, 'Оценки'), renderGradesCard()),
       h('section', { class: 'settings-section' }, h('h2', { class: 'section-title' }, 'Установка'), installCard),
-      h('p', { class: 'app-foot' }, 'Школьный дневник · версия 1.2.0 · работает офлайн после первой загрузки')
+      h('p', { class: 'app-foot' }, 'Школьный дневник · версия 1.3.0 · работает офлайн после первой загрузки')
     );
     return root;
   }
@@ -2449,12 +3720,13 @@
   // ------------------------------------------------------------------ Лист редактирования урока
 
   function closeLessonSheet(restoreFocus = true) {
-    if (!activeLessonId && !els.sheetRoot.firstChild) return;
+    if (!activeLessonId && !activeGradeLessonId && !els.sheetRoot.firstChild) return;
     const trigger = lastFocused;
     els.sheetRoot.replaceChildren();
     document.body.classList.remove('sheet-open');
     els.app.inert = false;
     activeLessonId = null;
+    activeGradeLessonId = null;
     lastFocused = null;
     if (restoreFocus && trigger && document.contains(trigger)) {
       trigger.focus({ preventScroll: true });
@@ -2493,7 +3765,7 @@
     if (!state.data) return;
     const lesson = state.data.lessons.find((item) => item.id === id);
     if (!lesson) return;
-    if (activeLessonId) closeLessonSheet(false);
+    if (activeLessonId || activeGradeLessonId) closeLessonSheet(false);
 
     activeLessonId = id;
     lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -2644,7 +3916,7 @@
   }
 
   function handleGlobalKeydown(event) {
-    if (!activeLessonId) {
+    if (!activeLessonId && !activeGradeLessonId) {
       if (event.key === 'Escape' && (state.menu || state.monthPicker)) {
         state.menu = null;
         state.monthPicker = null;
@@ -2658,7 +3930,7 @@
     }
     if (event.key === 'Escape') {
       event.preventDefault();
-      closeLessonSheet(true);
+      closeAnySheet(true);
       return;
     }
     if (event.key !== 'Tab') return;
@@ -2699,7 +3971,7 @@
         version: 1,
         exportedAt: new Date().toISOString(),
         data: state.data,
-        local: state.local
+        local: { ...state.local, gradeOverrides: state.gradeOverrides }
       };
       const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -2741,12 +4013,14 @@
 
       let nextData;
       let nextLocal = null;
+      let nextGrades = null;
       let isBackup = false;
       if (raw && typeof raw === 'object' && !Array.isArray(raw) && raw.format === 'school-diary-export') {
         if (raw.version !== 1) throw new Error(`версия экспорта ${raw.version} не поддерживается`);
         if (!raw.data) throw new Error('в экспорте нет поля data');
         nextData = prepareData(raw.data);
         nextLocal = sanitizeLocal(raw.local);
+        nextGrades = sanitizeGradeOverrides(raw.local && raw.local.gradeOverrides, nextData.lessons);
         isBackup = true;
       } else {
         nextData = prepareData(raw);
@@ -2763,6 +4037,8 @@
       if (isBackup) {
         state.local = nextLocal;
         persistLocal();
+        state.gradeOverrides = nextGrades;
+        persistGradeOverrides();
       }
       if (!writeJSON(STORAGE_KEYS.data, state.data)) warnStorageOnce();
       writeJSON(STORAGE_KEYS.origin, state.dataOrigin);
@@ -2991,6 +4267,7 @@
     updateChip();
     updateTabs();
     updateBell();
+    applyProfile();
     let view;
     switch (state.tab) {
       case 'homework':
@@ -3012,7 +4289,7 @@
 
   function switchTab(tab) {
     if (!TAB_IDS.includes(tab)) return;
-    if (activeLessonId) closeLessonSheet(false);
+    if (activeLessonId || activeGradeLessonId) closeAnySheet(false);
     state.menu = null;
     state.monthPicker = null;
     const today = todayISO();
@@ -3024,6 +4301,7 @@
       return;
     }
     state.tab = tab;
+    playFeedback('tab');
     render();
     window.scrollTo(0, 0);
   }
@@ -3090,6 +4368,13 @@
       els.wallpaperInput.value = '';
       if (file) setWallpaperFromFile(file);
     });
+    if (els.avatarInput) {
+      els.avatarInput.addEventListener('change', () => {
+        const file = els.avatarInput.files && els.avatarInput.files[0];
+        els.avatarInput.value = '';
+        if (file) setAvatarFromFile(file);
+      });
+    }
     if (els.bellBtn) els.bellBtn.addEventListener('click', () => switchTab('events'));
     document.addEventListener('click', (event) => {
       if (!state.menu && !state.monthPicker) return;
@@ -3142,6 +4427,7 @@
     els.wallpaperInput = document.getElementById('wallpaper-input');
     els.wallpaperImage = document.getElementById('wallpaper-image');
     els.snowCanvas = document.getElementById('snow-canvas');
+    els.avatarInput = document.getElementById('avatar-input');
     if (
       !els.app ||
       !els.main ||
@@ -3158,8 +4444,18 @@
     }
 
     state.settings = sanitizeSettings(readJSON(STORAGE_KEYS.settings, null));
+    const storedAppearance = readJSON(STORAGE_KEYS.appearance, null);
+    state.appearance = sanitizeAppearance(storedAppearance, state.settings.newYear);
+    const syncedNewYear = state.appearance.season === 'holiday';
+    if (state.settings.newYear !== syncedNewYear) {
+      state.settings.newYear = syncedNewYear;
+      persistSettings();
+    }
+    if (!storedAppearance) persistAppearance();
+    state.gradeOverrides = sanitizeGradeOverrides(readJSON(STORAGE_KEYS.grades, null));
     applyTheme();
     applyWallpaperDim();
+    applyAppearance();
 
     state.local = sanitizeLocal(readJSON(STORAGE_KEYS.local, null));
 
@@ -3193,6 +4489,7 @@
     if (keepImported) state.loading = false;
     render();
     initWallpaper();
+    initAvatar();
     if (!keepImported) loadRemoteData(false);
     registerServiceWorker();
   }
