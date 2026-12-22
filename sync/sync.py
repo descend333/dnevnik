@@ -33,7 +33,14 @@ WEB_DATA_PATH = PROJECT_DIR / "web" / "data.json"
 API_URL = "https://www.gosuslugi.ru/api/myschool/v1/datamart"
 ORIGIN = "https://www.gosuslugi.ru"
 REFERER = "https://www.gosuslugi.ru/school/homework"
-OBJ_TYPES = ("student_events", "student_lessons", "student_homeworks_materials")
+WEEKLY_OBJ_TYPES = (
+    "student_events",
+    "student_lessons",
+    "student_homeworks_materials",
+    "student_marks",
+)
+YEAR_OBJ_TYPES = ("student_pmarks", "student_ymarks", "student_classes")
+OBJ_TYPES = WEEKLY_OBJ_TYPES + YEAR_OBJ_TYPES
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -127,16 +134,51 @@ def read_config() -> dict[str, Any]:
             "Файл web/data.json не изменён."
         )
 
-    return {"cookie": cookie, "student_id": student_id, "intervals": intervals}
+    years = academic_years_from_intervals(intervals)
+    return {
+        "cookie": cookie,
+        "student_id": student_id,
+        "intervals": intervals,
+        "years": years,
+    }
+
+
+def academic_years_from_intervals(intervals: Iterable[str]) -> list[str]:
+    """Учебные годы для итоговых оценок: последние 4 цифры INTERVAL_IDS.
+
+    API «Моей школы» запрашивает student_pmarks/student_ymarks/student_classes
+    не по недельным интервалам, а по учебному году (например, «2026»).
+    """
+    years: list[str] = []
+    for interval in intervals:
+        match = re.search(r"(\d{4})$", str(interval).strip())
+        if match:
+            year = match.group(1)
+            if 2000 <= int(year) <= 2100 and year not in years:
+                years.append(year)
+    if not years:
+        today = date.today()
+        years.append(str(today.year - 1 if today.month < 9 else today.year))
+    return sorted(years)
 
 
 def build_payload(config: dict[str, Any]) -> list[dict[str, str]]:
     payload: list[dict[str, str]] = []
     for interval_id in config["intervals"]:
-        for obj_type in OBJ_TYPES:
+        for obj_type in WEEKLY_OBJ_TYPES:
             payload.append(
                 {
                     "interval_id": interval_id,
+                    "obj_type": obj_type,
+                    "student_id": config["student_id"],
+                }
+            )
+    years = config.get("years") or academic_years_from_intervals(config["intervals"])
+    for year in years:
+        for obj_type in YEAR_OBJ_TYPES:
+            payload.append(
+                {
+                    "interval_id": year,
                     "obj_type": obj_type,
                     "student_id": config["student_id"],
                 }
@@ -179,10 +221,11 @@ def fetch_datamart(config: dict[str, Any]) -> bytes:
         except Exception:  # noqa: BLE001 - тело ошибки не должно скрывать саму ошибку
             detail = ""
         if exc.code in (401, 403):
+            suffix = f" Ответ сервера: {detail}" if detail else ""
             raise AuthError(
                 f"HTTP {exc.code}: Cookie «Госуслуг» недействителен или истёк. "
                 "Обновите GOSUSLUGI_COOKIE в sync/.env и повторите запуск. "
-                "Файл web/data.json не изменён."
+                f"Файл web/data.json не изменён.{suffix}"
             ) from exc
         suffix = f" Ответ сервера: {detail}" if detail else ""
         raise SyncError(
@@ -962,6 +1005,27 @@ def _normalize_group_type(raw_type: str, records: list[dict[str, Any]]) -> str:
         return "homework"
     if nk in {"studentevents", "events", "event", "studentevent", "calendar", "calendarevents"}:
         return "events"
+    if nk in {
+        "studentmarks",
+        "marks",
+        "grades",
+        "studentgrades",
+        "lessongrades",
+    }:
+        return "marks"
+    if nk in {
+        "studentpmarks",
+        "pmarks",
+        "periodmarks",
+        "finalmarks",
+        "quartermarks",
+        "termmarks",
+    }:
+        return "term_marks"
+    if nk in {"studentymarks", "ymarks", "yearmarks"}:
+        return "year_marks"
+    if nk in {"studentclasses", "classes", "periods", "studyperiods"}:
+        return "periods"
     if nk in {"lessons", "homework", "events"}:
         return raw_type
     return ""
@@ -983,8 +1047,348 @@ def _guess_kind(records: list[dict[str, Any]]) -> str:
     return ""
 
 
+def parse_grade_value(value: Any) -> int | None:
+    """Оценка 2–5 из значения API; «5/4» и «5.0» нормализуются, «н/а» пропускается."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        number = float(value)
+        if number.is_integer() and 2 <= int(number) <= 5:
+            return int(number)
+        return None
+    text = _scalar_text(value).strip()
+    if not text:
+        return None
+    match = re.match(r"^([2-5])(?:[.,]0+)?(?:$|[\s/])", text)
+    return int(match.group(1)) if match else None
+
+
+def _normalize_mark_work_type(raw_kind: str, raw_name: str, raw_code: Any) -> str:
+    """Привести вид работы из student_marks к формату, который читает app.js."""
+    kind = _one_line(_html_to_text(raw_kind))
+    name = _one_line(_html_to_text(raw_name))
+    lowered = f"{kind} {name}".strip().casefold()
+    if lowered:
+        if any(word in lowered for word in ("контрольн", "тест", "проверочн", "диктант", "изложен")):
+            return "test"
+        if any(word in lowered for word in ("самостоятельн", "практич", "лабораторн", "проект")):
+            return "practice"
+        if any(word in lowered for word in ("устн", "опрос", "ответ")):
+            return "oral"
+        if any(word in lowered for word in ("домашн", "дз")):
+            return "homework"
+        display = kind or name
+        return display[:40] if display else ""
+    code = _scalar_text(raw_code).strip().casefold()
+    if code in {"1", "1.0", "test", "тест", "контрольная", "контрольная работа"}:
+        return "test"
+    return ""
+
+
+def term_from_date(iso_date: str) -> str:
+    """Четверть по дате — та же схема, что termForDate в web/app.js."""
+    if len(iso_date) < 7:
+        return ""
+    try:
+        month = int(iso_date[5:7])
+    except ValueError:
+        return ""
+    if month in (9, 10):
+        return "1"
+    if month in (11, 12):
+        return "2"
+    if month in (1, 2, 3):
+        return "3"
+    if month in (4, 5):
+        return "4"
+    return ""
+
+
+def _period_descriptor(ci: dict[str, Any]) -> dict[str, Any] | None:
+    period_id = _first_text(ci, "period_id", "periodid", "id")
+    if not period_id:
+        return None
+    has_shape = any(
+        _first_text(ci, key)
+        for key in (
+            "period_num",
+            "periodnum",
+            "period_type_code",
+            "periodtypecode",
+            "period_type_value",
+            "periodtypevalue",
+            "period_start_date",
+            "periodstartdate",
+            "period_end_date",
+            "periodenddate",
+        )
+    )
+    if not has_shape:
+        return None
+    return {
+        "period_id": period_id,
+        "period_num": _first_text(ci, "period_num", "periodnum", "number", "num"),
+        "type_code": _first_text(ci, "period_type_code", "periodtypecode"),
+        "type_value": _first_text(ci, "period_type_value", "periodtypevalue"),
+        "start": parse_date_value(
+            _first(ci, "period_start_date", "periodstartdate", "start_date", "date_start")
+        ),
+        "end": parse_date_value(
+            _first(ci, "period_end_date", "periodenddate", "end_date", "date_end")
+        ),
+    }
+
+
+def _merge_period(period_map: dict[str, dict[str, Any]], desc: dict[str, Any]) -> None:
+    pid = desc["period_id"]
+    current = period_map.setdefault(pid, {})
+    for key, value in desc.items():
+        if value and not current.get(key):
+            current[key] = value
+
+
+def _collect_period_descriptors(node: Any, period_map: dict[str, dict[str, Any]]) -> None:
+    if isinstance(node, list):
+        for item in node:
+            _collect_period_descriptors(item, period_map)
+        return
+    if not isinstance(node, dict):
+        return
+    ci = _ci(node)
+    desc = _period_descriptor(ci)
+    if desc:
+        _merge_period(period_map, desc)
+    for key in ("periods", "pmarks"):
+        nested = ci.get(key)
+        if isinstance(nested, list):
+            _collect_period_descriptors(nested, period_map)
+
+
+def _is_quarter_period(period: dict[str, Any]) -> bool:
+    type_value = _scalar_text(period.get("type_value")).strip().lower()
+    if type_value:
+        return type_value in {"1", "1.0", "quarter", "quater", "четверть"}
+    type_code = _scalar_text(period.get("type_code")).strip().lower()
+    if type_code:
+        return type_code in {"1", "quarter", "quater", "четверть", "q"}
+    return True
+
+
+def _period_term_number(period: dict[str, Any]) -> str:
+    num = _scalar_text(period.get("period_num")).strip()
+    if re.fullmatch(r"[1-4]", num):
+        return num
+    for key in ("start", "end"):
+        term = term_from_date(_scalar_text(period.get(key)))
+        if term:
+            return term
+    return ""
+
+
+def _collect_marks(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    marks: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for record in records:
+        ci = _ci(record)
+        value = parse_grade_value(
+            _first(ci, "mark_value1", "markvalue1", "mark_value", "markvalue", "grade", "mark", "value")
+        )
+        if value is None:
+            value = parse_grade_value(_first(ci, "mark_value2", "markvalue2"))
+        if value is None:
+            continue
+        mark_id = _first_text(ci, "id", "mark_id", "markid", "uuid")
+        if mark_id:
+            if mark_id in seen:
+                continue
+            seen.add(mark_id)
+        mark_date = parse_date_value(
+            _first(
+                ci,
+                "lesson_date",
+                "lessondate",
+                "mark_date",
+                "markdate",
+                "date",
+            )
+        )
+        lesson_id = _first_text(ci, "lesson_id", "lessonid")
+        subject = _one_line(
+            _first_text(ci, "subject_name", "subjectname", "subject", "title")
+        )[:80]
+        period_id = _first_text(ci, "period_id", "periodid")
+        work_type = _normalize_mark_work_type(
+            _first_text(
+                ci,
+                "work_kind",
+                "workkind",
+                "work_type_name",
+                "worktypename",
+                "work_type",
+                "worktype",
+                "type_description",
+                "typedescription",
+            ),
+            _first_text(ci, "work_name", "workname"),
+            _first(ci, "work_type_value", "worktypevalue", "work_type_id"),
+        )
+        comment = _one_line(
+            _html_to_text(
+                _first(ci, "comment", "teacher_comment", "teachercomment", "grade_comment", "note")
+            )
+        )[:240]
+        marks.append(
+            {
+                "id": mark_id,
+                "lesson_id": lesson_id,
+                "date": mark_date,
+                "subject": subject,
+                "value": value,
+                "workType": work_type,
+                "comment": comment,
+                "period_id": period_id,
+                "period_num": _first_text(ci, "period_num", "periodnum"),
+                "type_code": _first_text(ci, "period_type_code", "periodtypecode"),
+                "type_value": _first_text(ci, "period_type_value", "periodtypevalue"),
+            }
+        )
+    return marks
+
+
+def _collect_term_marks(
+    records: list[dict[str, Any]], period_map: dict[str, dict[str, Any]]
+) -> dict[str, dict[str, dict[str, Any]]]:
+    """Собрать итоговые оценки за четверть из student_pmarks."""
+    result: dict[str, dict[str, dict[str, Any]]] = {}
+
+    def walk(node: Any, inherited: dict[str, str]) -> None:
+        if isinstance(node, list):
+            for item in node:
+                walk(item, inherited)
+            return
+        if not isinstance(node, dict):
+            return
+        ci = _ci(node)
+        ctx = dict(inherited)
+        mapping = {
+            "period_id": ("period_id", "periodid"),
+            "period_num": ("period_num", "periodnum"),
+            "type_code": ("period_type_code", "periodtypecode"),
+            "type_value": ("period_type_value", "periodtypevalue"),
+            "start": ("period_start_date", "periodstartdate"),
+            "end": ("period_end_date", "periodenddate"),
+        }
+        for target, keys in mapping.items():
+            raw = _first(ci, *keys)
+            text = _scalar_text(raw).strip()
+            if text:
+                if target in ("start", "end"):
+                    ctx[target] = parse_date_value(raw)
+                else:
+                    ctx[target] = text
+
+        subject = _one_line(
+            _first_text(ci, "subject_name", "subjectname", "subject", "title")
+        )[:80]
+        if subject:
+            ctx["subject"] = subject
+        else:
+            subject = inherited.get("subject", "")
+        fact_raw = _first(ci, "fact", "grade", "mark_value1", "mark_value", "value")
+        if subject and fact_raw is not None:
+            grade = parse_grade_value(fact_raw)
+            if grade is not None:
+                pid = ctx.get("period_id", "")
+                descriptor = dict(period_map.get(pid, {}))
+                for key in ("period_num", "type_code", "type_value", "start", "end"):
+                    if ctx.get(key):
+                        descriptor[key] = ctx[key]
+                if _is_quarter_period(descriptor):
+                    term = _period_term_number(descriptor)
+                    if term:
+                        comment = _one_line(
+                            _html_to_text(
+                                _first(
+                                    ci,
+                                    "comment",
+                                    "teacher_comment",
+                                    "teachercomment",
+                                    "note",
+                                )
+                            )
+                        )[:200]
+                        record: dict[str, Any] = {"grade": grade}
+                        if comment:
+                            record["comment"] = comment
+                        result.setdefault(subject, {})[term] = record
+
+        for key in ("periods", "pmarks", "subjects", "items"):
+            nested = ci.get(key)
+            if isinstance(nested, list):
+                walk(nested, ctx)
+
+    walk(records, {})
+    return result
+
+
+def _apply_marks_to_lessons(
+    lessons: list[dict[str, Any]],
+    marks: list[dict[str, Any]],
+    lesson_aliases: dict[str, str],
+    period_map: dict[str, dict[str, Any]],
+) -> dict[str, int]:
+    by_id = {lesson["id"]: lesson for lesson in lessons}
+    attached = 0
+    skipped_duplicate = 0
+    unmatched = 0
+    for mark in marks:
+        target: dict[str, Any] | None = None
+        raw_lesson_id = mark.get("lesson_id") or ""
+        if raw_lesson_id:
+            normalized_id = lesson_aliases.get(raw_lesson_id, raw_lesson_id)
+            target = by_id.get(normalized_id)
+        if target is None and mark.get("date") and mark.get("subject"):
+            same_day = [
+                lesson
+                for lesson in lessons
+                if lesson["date"] == mark["date"]
+                and lesson["subject"].casefold() == mark["subject"].casefold()
+            ]
+            if len(same_day) == 1:
+                target = same_day[0]
+        if target is None:
+            unmatched += 1
+            continue
+        if "grade" in target:
+            skipped_duplicate += 1
+            continue
+        target["grade"] = mark["value"]
+        if mark.get("workType"):
+            target["workType"] = mark["workType"]
+        if mark.get("comment"):
+            target["comment"] = mark["comment"]
+        period: dict[str, Any] = {}
+        pid = mark.get("period_id") or ""
+        if pid and pid in period_map:
+            period.update(period_map[pid])
+        for key in ("period_num", "type_code", "type_value"):
+            if mark.get(key):
+                period[key] = mark[key]
+        term = _period_term_number(period) if _is_quarter_period(period) else ""
+        if not term:
+            term = term_from_date(mark.get("date") or target.get("date") or "")
+        if term:
+            target["term"] = term
+        attached += 1
+    return {
+        "attached": attached,
+        "skipped_duplicate": skipped_duplicate,
+        "unmatched": unmatched,
+    }
+
+
 def normalize_payload(payload: Any, *, updated_at: str | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Преобразовать ответ datamart в {updatedAt, lessons, homework, events}.
+    """Преобразовать ответ datamart в {updatedAt, lessons, homework, events, termGrades}.
 
     Возвращает (нормализованные данные, диагностика структуры для печати ключей).
     """
@@ -1019,6 +1423,11 @@ def normalize_payload(payload: Any, *, updated_at: str | None = None) -> tuple[d
     lessons: list[dict[str, Any]] = []
     homework: list[dict[str, Any]] = []
     events: list[dict[str, Any]] = []
+    marks_raw: list[dict[str, Any]] = []
+    term_marks_raw: list[dict[str, Any]] = []
+    ymarks_raw: list[dict[str, Any]] = []
+    periods_raw: list[dict[str, Any]] = []
+    lesson_aliases: dict[str, str] = {}
     unknown_types: list[str] = []
 
     for group in groups:
@@ -1059,6 +1468,11 @@ def normalize_payload(payload: Any, *, updated_at: str | None = None) -> tuple[d
                 item = normalize_lesson(record)
                 if item is not None:
                     lessons.append(item)
+                    rci = _ci(record)
+                    for alias_key in ("lesson_id", "id", "obj_id", "uuid"):
+                        alias = _first_text(rci, alias_key).strip()
+                        if alias:
+                            lesson_aliases[alias] = item["id"]
             elif kind == "homework":
                 item = normalize_homework(record)
                 if item is not None:
@@ -1067,6 +1481,14 @@ def normalize_payload(payload: Any, *, updated_at: str | None = None) -> tuple[d
                 item = normalize_event(record)
                 if item is not None:
                     events.append(item)
+            elif kind == "marks":
+                marks_raw.append(record)
+            elif kind == "term_marks":
+                term_marks_raw.append(record)
+            elif kind == "year_marks":
+                ymarks_raw.append(record)
+            elif kind == "periods":
+                periods_raw.append(record)
 
     diagnostics["unknown_types"] = unknown_types
     recognized = any(
@@ -1076,7 +1498,7 @@ def normalize_payload(payload: Any, *, updated_at: str | None = None) -> tuple[d
     if not recognized:
         raise ParseError(
             "В ответе нет известных типов данных (student_lessons, student_homeworks_materials, "
-            "student_events). Проверьте INTERVAL_IDS и STUDENT_ID. "
+            "student_events, student_marks, student_pmarks). Проверьте INTERVAL_IDS и STUDENT_ID. "
             "Ключи ответа напечатаны выше.",
             diagnostics,
         )
@@ -1084,7 +1506,25 @@ def normalize_payload(payload: Any, *, updated_at: str | None = None) -> tuple[d
     lessons = _dedupe(lessons)
     homework = _dedupe(homework)
     events = _dedupe(events)
-    return _finish(lessons, homework, events, updated_at), diagnostics
+
+    period_map: dict[str, dict[str, Any]] = {}
+    _collect_period_descriptors(periods_raw, period_map)
+    _collect_period_descriptors(term_marks_raw, period_map)
+    _collect_period_descriptors(marks_raw, period_map)
+
+    marks = _collect_marks(marks_raw)
+    mark_stats = _apply_marks_to_lessons(lessons, marks, lesson_aliases, period_map)
+    term_grades = _collect_term_marks(term_marks_raw, period_map)
+    diagnostics["grades"] = {
+        "marks_raw": len(marks_raw),
+        "marks_attached": mark_stats["attached"],
+        "marks_skipped_duplicate": mark_stats["skipped_duplicate"],
+        "marks_unmatched": mark_stats["unmatched"],
+        "term_marks_raw": len(term_marks_raw),
+        "term_grades": sum(len(by_term) for by_term in term_grades.values()),
+        "year_marks_raw": len(ymarks_raw),
+    }
+    return _finish(lessons, homework, events, updated_at, term_grades), diagnostics
 
 
 def _finish(
@@ -1092,6 +1532,7 @@ def _finish(
     homework: list[dict[str, Any]],
     events: list[dict[str, Any]],
     updated_at: str | None,
+    term_grades: dict[str, dict[str, dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     lessons.sort(key=lambda x: (x["date"], x["start"] or "99:99", x["subject"].casefold(), x["end"]))
     homework.sort(key=lambda x: (x["dueDate"] or "9999-99-99", x["subject"].casefold(), x["text"].casefold()))
@@ -1104,6 +1545,7 @@ def _finish(
         "lessons": lessons,
         "homework": homework,
         "events": events,
+        "termGrades": term_grades or {},
     }
 
 
@@ -1140,6 +1582,15 @@ def print_schema_overview(diagnostics: dict[str, Any]) -> None:
             print("    ключи записи: (записей нет)")
     if diagnostics.get("unknown_types"):
         print(f"  неизвестные obj_type (пропущены): {', '.join(diagnostics['unknown_types'])}")
+    grades = diagnostics.get("grades")
+    if grades:
+        print(
+            "  оценки: "
+            f"student_marks {grades['marks_raw']} (привязано {grades['marks_attached']}, "
+            f"дублей {grades['marks_skipped_duplicate']}, без урока {grades['marks_unmatched']}), "
+            f"итогов за четверть {grades['term_grades']} "
+            f"(student_pmarks {grades['term_marks_raw']}, student_ymarks {grades['year_marks_raw']})"
+        )
     print()
 
 
@@ -1189,8 +1640,9 @@ def main(argv: list[str] | None = None) -> int:
             config = read_config()
             print(
                 "Запрос к datamart: "
-                f"интервалов {len(config['intervals'])}, типов {len(OBJ_TYPES)}, "
-                f"всего объектов {len(config['intervals']) * len(OBJ_TYPES)}…"
+                f"недельных интервалов {len(config['intervals'])}, "
+                f"учебных годов {len(config['years'])}, "
+                f"всего объектов {len(build_payload(config))}…"
             )
             raw = fetch_datamart(config)
             write_bytes_atomic(RAW_PATH, raw)
@@ -1225,10 +1677,18 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     print(f"Готово: {display_path(output_path)}")
+    lesson_grades = sum(
+        1 for lesson in normalized["lessons"] if isinstance(lesson.get("grade"), int)
+    )
+    term_grades = sum(
+        len(by_term) for by_term in (normalized.get("termGrades") or {}).values()
+    )
     print(
-        f"  уроков: {len(normalized['lessons'])}, "
+        f"  уроков: {len(normalized['lessons'])} "
+        f"(с оценками: {lesson_grades}), "
         f"заданий: {len(normalized['homework'])}, "
-        f"событий: {len(normalized['events'])}; "
+        f"событий: {len(normalized['events'])}, "
+        f"итогов за четверть: {term_grades}; "
         f"updatedAt: {normalized['updatedAt']}"
     )
     return 0
