@@ -614,18 +614,23 @@
       }
     };
     const addMap = (source) => {
+      const addValue = (subject, term, valueRaw) => {
+        if (valueRaw && typeof valueRaw === 'object' && !Array.isArray(valueRaw)) {
+          put(subject, term, pick(valueRaw, 'grade', 'mark', 'value'), valueRaw);
+        } else {
+          put(subject, term, valueRaw, null);
+        }
+      };
       for (const [subjectRaw, byTerm] of Object.entries(source)) {
-        if (!byTerm || typeof byTerm !== 'object' || Array.isArray(byTerm)) {
-          const sep = subjectRaw.lastIndexOf('|');
-          if (sep > 0) put(subjectRaw.slice(0, sep), subjectRaw.slice(sep + 1), byTerm, null);
+        // Плоский формат «Предмет|Четверть»: значение может быть числом или объектом {grade, comment}.
+        const sep = subjectRaw.lastIndexOf('|');
+        if (sep > 0) {
+          addValue(subjectRaw.slice(0, sep), subjectRaw.slice(sep + 1), byTerm);
           continue;
         }
+        if (!byTerm || typeof byTerm !== 'object' || Array.isArray(byTerm)) continue;
         for (const [termRaw, valueRaw] of Object.entries(byTerm)) {
-          if (valueRaw && typeof valueRaw === 'object' && !Array.isArray(valueRaw)) {
-            put(subjectRaw, termRaw, pick(valueRaw, 'grade', 'mark', 'value'), valueRaw);
-          } else {
-            put(subjectRaw, termRaw, valueRaw, null);
-          }
+          addValue(subjectRaw, termRaw, valueRaw);
         }
       }
     };
@@ -3997,15 +4002,25 @@
           ? 'grade-badge grade-preview grade-auto'
           : `grade-badge grade-preview grade-${GRADE_DEFAULT_STYLE[draftValue]}`;
       const pendingOverride = draftValue !== null && (baseValue === null || draftValue !== baseValue);
+      const savedMatchesDraft = Boolean(hasLocalOverride && current && draftValue === current.value);
       editedTag.hidden = !pendingOverride;
-      editedTag.textContent = baseValue === null ? 'Будет добавлено локально' : 'Изменено локально';
+      editedTag.textContent =
+        baseValue === null
+          ? savedMatchesDraft
+            ? 'Добавлено локально'
+            : 'Будет добавлено локально'
+          : 'Изменено локально';
       statusText.textContent =
         draftValue === null
           ? 'Выберите оценку 2–5, чтобы сохранить её локально.'
           : pendingOverride
             ? baseValue === null
-              ? 'Будет добавлена локальная оценка за четверть.'
-              : 'Будет сохранена локальная правка оценки за четверть.'
+              ? savedMatchesDraft
+                ? 'Локальная оценка за четверть уже сохранена в этом браузере.'
+                : 'Будет добавлена локальная оценка за четверть.'
+              : savedMatchesDraft
+                ? 'Локальная правка оценки за четверть уже сохранена в этом браузере.'
+                : 'Будет сохранена локальная правка оценки за четверть.'
             : hasLocalOverride
               ? 'Совпадает с оценкой из data.json — локальная правка будет убрана.'
               : 'Совпадает с оценкой из data.json.';
@@ -5190,7 +5205,7 @@
       h('section', { class: 'settings-section' }, h('h2', { class: 'section-title' }, 'Оформление'), appearanceCard),
       h('section', { class: 'settings-section' }, h('h2', { class: 'section-title' }, 'Оценки'), renderGradesCard()),
       h('section', { class: 'settings-section' }, h('h2', { class: 'section-title' }, 'Установка'), installCard),
-      h('p', { class: 'app-foot' }, 'Школьный дневник · версия 1.5.0 · работает офлайн после первой загрузки')
+      h('p', { class: 'app-foot' }, 'Школьный дневник · версия 1.5.1 · работает офлайн после первой загрузки')
     );
     return root;
   }
