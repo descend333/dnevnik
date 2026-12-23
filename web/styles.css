@@ -5429,8 +5429,13 @@ html[data-theme="glass"][data-glass-tone="light"]:not(.has-wallpaper) .backdrop:
 
 /* Карточки не должны просвечивать под шапкой и нижней навигацией. */
 .topbar {
-  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 50;
   isolation: isolate;
+  background: var(--bg);
+  -webkit-backdrop-filter: saturate(150%) blur(18px);
+  backdrop-filter: saturate(150%) blur(18px);
 }
 
 .main {
@@ -5440,7 +5445,217 @@ html[data-theme="glass"][data-glass-tone="light"]:not(.has-wallpaper) .backdrop:
 }
 
 .tabbar {
-  background: color-mix(in srgb, var(--surface) 98%, transparent);
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  isolation: isolate;
+  background: var(--surface);
+  -webkit-backdrop-filter: saturate(150%) blur(18px);
+  backdrop-filter: saturate(150%) blur(18px);
+}
+
+[data-theme="dark"] .topbar {
+  background: #0b1119;
+}
+
+[data-theme="dark"] .tabbar {
+  background: #121a27;
+}
+
+[data-theme="glass"] .topbar,
+[data-theme="glass"] .tabbar {
+  z-index: 50;
+  isolation: isolate;
+}
+
+[data-theme="glass"] .topbar {
+  background: rgb(10 17 32 / 0.94);
+  border-bottom-color: rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+
+[data-theme="glass"] .tabbar {
+  background: rgb(10 17 32 / 0.96);
+  border-top-color: rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .topbar {
+  background: rgb(244 248 255 / 0.94);
+  border-bottom-color: rgba(255, 255, 255, 0.78);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .tabbar {
+  background: rgb(244 248 255 / 0.96);
+  border-top-color: rgba(255, 255, 255, 0.8);
+}
+
+/* --- Оценки: контраст и плотные подложки в тёмной теме и «Жидком стекле» --- */
+
+[data-theme="dark"] :is(.grade-row, .grade-subject-card, .subject-stat) {
+  background: #111925;
+  border-color: #26364c;
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) :is(.grade-row, .grade-subject-card, .subject-stat) {
+  background: rgba(10, 18, 34, 0.84);
+  border-color: rgba(190, 214, 255, 0.28);
+  box-shadow: 0 10px 26px rgba(2, 6, 16, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+[data-theme="glass"][data-glass-tone="light"] :is(.grade-row, .grade-subject-card, .subject-stat) {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(120, 140, 180, 0.24);
+  box-shadow: 0 10px 26px rgba(47, 66, 104, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.86);
+}
+
+[data-theme="dark"] .grade-subject-card:hover {
+  background: #172231;
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grade-subject-card:hover {
+  background: rgba(20, 34, 60, 0.92);
+  border-color: rgba(190, 214, 255, 0.4);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .grade-subject-card:hover {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(105, 126, 165, 0.36);
+}
+
+[data-theme="dark"] :is(.grades-view .ml-page-title, .grade-row-subject, .grade-subject-name, .subject-stat-value),
+[data-theme="glass"]:not([data-glass-tone="light"]) :is(.grades-view .ml-page-title, .grade-row-subject, .grade-subject-name, .subject-stat-value) {
+  color: rgba(255, 255, 255, 0.96);
+}
+
+[data-theme="glass"][data-glass-tone="light"] :is(.grades-view .ml-page-title, .grade-row-subject, .grade-subject-name, .subject-stat-value) {
+  color: #182136;
+}
+
+[data-theme="dark"] :is(.grades-view .ml-page-sub, .grade-group-title, .grade-group-sub, .grade-row-meta, .grade-row-comment, .grade-subject-meta, .subject-stat-label, .subject-stat-sub, .grades-cache-note, .grades-data-note, .subject-empty-note, .lesson-grade-panel-sub),
+[data-theme="glass"]:not([data-glass-tone="light"]) :is(.grades-view .ml-page-sub, .grade-group-title, .grade-group-sub, .grade-row-meta, .grade-row-comment, .grade-subject-meta, .subject-stat-label, .subject-stat-sub, .grades-cache-note, .grades-data-note, .subject-empty-note, .lesson-grade-panel-sub) {
+  color: rgba(226, 237, 255, 0.82);
+}
+
+[data-theme="glass"][data-glass-tone="light"] :is(.grades-view .ml-page-sub, .grade-group-title, .grade-group-sub, .grade-row-meta, .grade-row-comment, .grade-subject-meta, .subject-stat-label, .subject-stat-sub, .grades-cache-note, .grades-data-note, .subject-empty-note, .lesson-grade-panel-sub) {
+  color: #4b5870;
+}
+
+[data-theme="dark"] .grade-group-title {
+  color: #eaf0f8;
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grade-group-head {
+  padding: 7px 10px;
+  border: 1px solid rgba(190, 214, 255, 0.2);
+  border-radius: 11px;
+  background: rgba(9, 16, 31, 0.78);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grade-group-title {
+  color: rgba(255, 255, 255, 0.94);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .grade-group-head {
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grades-view .ml-page-head {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(190, 214, 255, 0.22);
+  border-radius: var(--radius-md, 16px);
+  background: rgba(9, 16, 31, 0.8);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .grades-view .ml-page-head {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: var(--radius-md, 16px);
+  background: rgba(255, 255, 255, 0.76);
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grades-view .segmented {
+  border-color: rgba(190, 214, 255, 0.24);
+  background: rgba(9, 16, 31, 0.82);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grades-view .segmented button {
+  color: rgba(226, 237, 255, 0.84);
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grades-view .segmented button[aria-pressed="true"] {
+  background: rgba(120, 170, 255, 0.28);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .grades-view .segmented {
+  border-color: rgba(120, 140, 180, 0.24);
+  background: rgba(255, 255, 255, 0.82);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .grades-view .segmented button {
+  color: #3f4b63;
+}
+
+[data-theme="glass"][data-glass-tone="light"] .grades-view .segmented button[aria-pressed="true"] {
+  background: #ffffff;
+  color: #2e5ce6;
+}
+
+[data-theme="dark"] :is(.grade-row-comment, .grade-work-tag, .lesson-grade-panel, .grade-sheet-preview),
+[data-theme="glass"]:not([data-glass-tone="light"]) :is(.grade-row-comment, .grade-work-tag, .lesson-grade-panel, .grade-sheet-preview) {
+  border-color: rgba(190, 214, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grade-row-comment {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(236, 244, 255, 0.9);
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grade-work-tag {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(240, 246, 255, 0.92);
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grade-inline-reset {
+  color: #b8d6ff;
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grade-add-btn {
+  border-color: rgba(210, 228, 255, 0.5);
+  color: rgba(240, 246, 255, 0.82);
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grade-badge-dot {
+  border-color: rgba(10, 18, 34, 0.9);
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) #grade-work-type,
+[data-theme="glass"]:not([data-glass-tone="light"]) .grade-comment-input {
+  border-color: rgba(190, 214, 255, 0.32);
+  background-color: rgba(8, 14, 28, 0.72);
+  color: rgba(255, 255, 255, 0.96);
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grade-comment-input::placeholder {
+  color: rgba(226, 237, 255, 0.6);
 }
 
 @media (max-width: 420px) {

@@ -17,7 +17,7 @@ import os
 import re
 import sys
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
 from urllib import error as urlerror
@@ -162,17 +162,8 @@ def academic_years_from_intervals(intervals: Iterable[str]) -> list[str]:
     return sorted(years)
 
 
-def build_payload(config: dict[str, Any]) -> list[dict[str, str]]:
+def build_year_payload(config: dict[str, Any]) -> list[dict[str, str]]:
     payload: list[dict[str, str]] = []
-    for interval_id in config["intervals"]:
-        for obj_type in WEEKLY_OBJ_TYPES:
-            payload.append(
-                {
-                    "interval_id": interval_id,
-                    "obj_type": obj_type,
-                    "student_id": config["student_id"],
-                }
-            )
     years = config.get("years") or academic_years_from_intervals(config["intervals"])
     for year in years:
         for obj_type in YEAR_OBJ_TYPES:
@@ -186,6 +177,125 @@ def build_payload(config: dict[str, Any]) -> list[dict[str, str]]:
     return payload
 
 
+def build_weekly_payload(config: dict[str, Any]) -> list[dict[str, str]]:
+    payload: list[dict[str, str]] = []
+    for interval_id in config["intervals"]:
+        for obj_type in WEEKLY_OBJ_TYPES:
+            payload.append(
+                {
+                    "interval_id": interval_id,
+                    "obj_type": obj_type,
+                    "student_id": config["student_id"],
+                }
+            )
+    return payload
+
+
+def build_payload(config: dict[str, Any]) -> list[dict[str, str]]:
+    return build_weekly_payload(config) + build_year_payload(config)
+
+
+def _iso_interval_id(day: date) -> str:
+    """ID недельного интервала «Моей школы»: WWYYYY по ISO-неделе."""
+    iso = day.isocalendar()
+    return f"{int(iso.week):02d}{iso.year}"
+
+
+def _intervals_between(start: date, end: date) -> list[str]:
+    intervals: list[str] = []
+    if end < start:
+        return intervals
+    day = start
+    # Ограничение защищает от слишком большого диапазона при ошибке в датах периода.
+    while day <= end and len(intervals) < 60:
+        interval_id = _iso_interval_id(day)
+        if interval_id not in intervals:
+            intervals.append(interval_id)
+        day += timedelta(days=1)
+    return intervals
+
+
+def _periods_from_groups(groups: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    period_map: dict[str, dict[str, Any]] = {}
+    for group in groups:
+        if not isinstance(group, dict):
+            continue
+        data = group.get("data")
+        if isinstance(data, list):
+            _collect_period_descriptors(data, period_map)
+            for record in data:
+                if isinstance(record, dict):
+                    _collect_period_descriptors(record, period_map)
+        elif isinstance(data, dict):
+            _collect_period_descriptors(data, period_map)
+    return period_map
+
+
+def history_intervals_for_periods(
+    period_map: dict[str, dict[str, Any]], today: date | None = None
+) -> list[str]:
+    """Недельные интервалы активной четверти (или последней прошедшей).
+
+    Повторяет логику клиента «Моей школы»: если сегодня попадает в четверть,
+    запрашиваем недели от её начала до today+7; иначе — от конца предыдущей
+    четверти до конца+7; без периодов — текущую неделю с запасом вперёд.
+    """
+    today = today or date.today()
+    quarters: dict[str, dict[str, str]] = {}
+    for period in period_map.values():
+        if not _is_quarter_period(period):
+            continue
+        start_raw = period.get("start") or ""
+        end_raw = period.get("end") or ""
+        if not start_raw or not end_raw:
+            continue
+        try:
+            date.fromisoformat(start_raw)
+            date.fromisoformat(end_raw)
+        except ValueError:
+            continue
+        key = _period_term_number(period) or period.get("period_num") or period.get("period_id") or ""
+        if not key:
+            continue
+        current = quarters.get(key)
+        if current is None:
+            quarters[key] = {"start": start_raw, "end": end_raw}
+            continue
+        # Дубли периода могут отличаться концом на пару дней — берём полный охват.
+        if start_raw < current["start"]:
+            current["start"] = start_raw
+        if end_raw > current["end"]:
+            current["end"] = end_raw
+
+    ranges: list[tuple[date, date]] = []
+    for value in quarters.values():
+        try:
+            ranges.append((date.fromisoformat(value["start"]), date.fromisoformat(value["end"])))
+        except ValueError:
+            continue
+
+    active = [(start, end) for start, end in ranges if start <= today <= end]
+    if active:
+        start, _end = max(active, key=lambda item: (item[0], item[1]))
+        return _intervals_between(start, today + timedelta(days=7))
+    previous = [(start, end) for start, end in ranges if end < today]
+    if previous:
+        start, end = max(previous, key=lambda item: item[1])
+        return _intervals_between(min(start, end), end + timedelta(days=7))
+    return _intervals_between(today - timedelta(days=7), today + timedelta(days=7))
+
+
+def expand_history_intervals(
+    intervals: Iterable[str], groups: list[dict[str, Any]], today: date | None = None
+) -> list[str]:
+    merged = list(dict.fromkeys(str(item).strip() for item in intervals if str(item).strip()))
+    period_map = _periods_from_groups(groups)
+    for interval_id in history_intervals_for_periods(period_map, today):
+        if interval_id not in merged:
+            merged.append(interval_id)
+    return merged
+
+
 # --------------------------------------------------------------------------- сеть и файлы
 
 
@@ -196,11 +306,9 @@ def _short_body(raw: bytes, limit: int = 350) -> str:
     return text[:limit]
 
 
-def fetch_datamart(config: dict[str, Any]) -> bytes:
+def _post_datamart(config: dict[str, Any], payload: list[dict[str, str]]) -> bytes:
     url = f"{API_URL}?_={int(time.time() * 1000)}"
-    body = json.dumps(
-        build_payload(config), ensure_ascii=False, separators=(",", ":")
-    ).encode("utf-8")
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json, text/plain, */*",
@@ -237,6 +345,36 @@ def fetch_datamart(config: dict[str, Any]) -> bytes:
             f"Не удалось подключиться к {API_URL}: {reason}. "
             "Проверьте интернет-соединение. Файл web/data.json не изменён."
         ) from exc
+
+
+def _parse_fetched_json(raw: bytes) -> Any:
+    try:
+        return json.loads(decode_response(raw))
+    except json.JSONDecodeError as exc:
+        raise ParseError(
+            "Ответ не является корректным JSON "
+            f"(строка {exc.lineno}, столбец {exc.colno}): {exc.msg}. "
+            "Часто это означает, что сессия истекла и вместо данных вернулась HTML-страница. "
+            "Обновите Cookie в sync/.env. Файл web/data.json не изменён."
+        ) from exc
+
+
+def fetch_datamart(config: dict[str, Any]) -> bytes:
+    # 1. Годовые группы: student_classes даёт периоды четвертей и активную четверть.
+    year_raw = _post_datamart(config, build_year_payload(config))
+    year_data = _parse_fetched_json(year_raw)
+    year_groups = iter_groups(year_data)
+
+    # 2. Расширяем список недель на всю активную четверть и объединяем с INTERVAL_IDS.
+    expanded_intervals = expand_history_intervals(config["intervals"], year_groups)
+    resolved_config = {**config, "intervals": expanded_intervals}
+    config["resolved_intervals"] = expanded_intervals
+
+    weekly_raw = _post_datamart(resolved_config, build_weekly_payload(resolved_config))
+    weekly_groups = iter_groups(_parse_fetched_json(weekly_raw))
+
+    combined = year_groups + weekly_groups
+    return json.dumps(combined, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
 def write_bytes_atomic(path: Path, data: bytes) -> None:
@@ -1359,14 +1497,11 @@ def _apply_marks_to_lessons(
         if target is None:
             unmatched += 1
             continue
-        if "grade" in target:
+        grades = target.setdefault("grades", [])
+        mark_id = mark.get("id") or ""
+        if mark_id and any(grade.get("id") == mark_id for grade in grades):
             skipped_duplicate += 1
             continue
-        target["grade"] = mark["value"]
-        if mark.get("workType"):
-            target["workType"] = mark["workType"]
-        if mark.get("comment"):
-            target["comment"] = mark["comment"]
         period: dict[str, Any] = {}
         pid = mark.get("period_id") or ""
         if pid and pid in period_map:
@@ -1377,8 +1512,35 @@ def _apply_marks_to_lessons(
         term = _period_term_number(period) if _is_quarter_period(period) else ""
         if not term:
             term = term_from_date(mark.get("date") or target.get("date") or "")
+        grade_id = mark_id or _stable_id(
+            "g",
+            target["id"],
+            mark.get("date"),
+            mark.get("subject"),
+            mark["value"],
+            mark.get("workType"),
+            len(grades),
+        )
+        if any(grade.get("id") == grade_id for grade in grades):
+            skipped_duplicate += 1
+            continue
+        entry: dict[str, Any] = {"id": grade_id, "value": mark["value"]}
+        if mark.get("workType"):
+            entry["workType"] = mark["workType"]
+        if mark.get("comment"):
+            entry["comment"] = mark["comment"]
         if term:
-            target["term"] = term
+            entry["term"] = term
+        grades.append(entry)
+        # Плоские поля — совместимость со старым клиентом и первая оценка урока.
+        if "grade" not in target:
+            target["grade"] = mark["value"]
+            if mark.get("workType"):
+                target["workType"] = mark["workType"]
+            if mark.get("comment"):
+                target["comment"] = mark["comment"]
+            if term:
+                target["term"] = term
         attached += 1
     return {
         "attached": attached,
@@ -1645,6 +1807,12 @@ def main(argv: list[str] | None = None) -> int:
                 f"всего объектов {len(build_payload(config))}…"
             )
             raw = fetch_datamart(config)
+            resolved_intervals = config.get("resolved_intervals") or config["intervals"]
+            if len(resolved_intervals) > len(config["intervals"]):
+                print(
+                    f"  история активной четверти: недельных интервалов {len(resolved_intervals)} "
+                    f"(добавлено {len(resolved_intervals) - len(config['intervals'])})"
+                )
             write_bytes_atomic(RAW_PATH, raw)
             print(f"Сырой ответ сохранён: {display_path(RAW_PATH)}")
 
@@ -1678,14 +1846,22 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"Готово: {display_path(output_path)}")
     lesson_grades = sum(
-        1 for lesson in normalized["lessons"] if isinstance(lesson.get("grade"), int)
+        1
+        for lesson in normalized["lessons"]
+        if lesson.get("grades") or isinstance(lesson.get("grade"), int)
+    )
+    lesson_grade_values = sum(
+        len(lesson.get("grades") or [])
+        if isinstance(lesson.get("grades"), list)
+        else (1 if isinstance(lesson.get("grade"), int) else 0)
+        for lesson in normalized["lessons"]
     )
     term_grades = sum(
         len(by_term) for by_term in (normalized.get("termGrades") or {}).values()
     )
     print(
         f"  уроков: {len(normalized['lessons'])} "
-        f"(с оценками: {lesson_grades}), "
+        f"(с оценками: {lesson_grades}, всего оценок: {lesson_grade_values}), "
         f"заданий: {len(normalized['homework'])}, "
         f"событий: {len(normalized['events'])}, "
         f"итогов за четверть: {term_grades}; "
