@@ -4,9 +4,13 @@
  */
 'use strict';
 
-const VERSION = 'v1.5.2';
+const VERSION = 'v1.5.3';
 const CACHE_NAME = `school-diary-${VERSION}`;
 const SCOPE = self.registration.scope;
+
+const SHELL_FETCH_TIMEOUT_MS = 5000;
+const NAVIGATION_TIMEOUT_MS = 4000;
+const DATA_FETCH_TIMEOUT_MS = 2500;
 
 const url = (path) => new URL(path, SCOPE).href;
 
@@ -19,7 +23,6 @@ const APP_SHELL = [
   './styles.css',
   './app.js',
   './manifest.json',
-  './data.json',
   './icons/icon.svg',
   './icons/favicon-32.png',
   './icons/apple-touch-icon.png',
@@ -33,15 +36,21 @@ self.addEventListener('install', (event) => {
     (async () => {
       const cache = await caches.open(CACHE_NAME);
       // cache: 'reload' — чтобы новая версия оболочки не набралась из HTTP-кеша браузера.
-      await Promise.all(
+      // data.json сюда не входит: его обновление не должно задерживать установку SW.
+      const results = await Promise.allSettled(
         APP_SHELL.map(async (assetUrl) => {
-          const response = await fetch(assetUrl, { cache: 'reload' });
+          const response = await fetchWithTimeout(
+            new Request(assetUrl, { cache: 'reload' }),
+            SHELL_FETCH_TIMEOUT_MS
+          );
           if (!response || !response.ok) {
             throw new Error(`Не удалось загрузить ${assetUrl}: HTTP ${response ? response.status : 'error'}`);
           }
           await cache.put(assetUrl, response);
         })
       );
+      const failed = results.filter((result) => result.status === 'rejected');
+      if (failed.length) console.warn('Часть файлов оболочки не закэширована:', failed);
       await self.skipWaiting();
     })()
   );
@@ -67,9 +76,9 @@ async function cacheFirst(request) {
   if (cached) return cached;
 
   try {
-    const response = await fetch(request);
+    const response = await fetchWithTimeout(request, SHELL_FETCH_TIMEOUT_MS);
     if (response && response.ok && response.type === 'basic') {
-      cache.put(request, response.clone()).catch(() => {});
+      await cache.put(request, response.clone());
     }
     return response;
   } catch (error) {
@@ -87,36 +96,34 @@ async function fetchWithTimeout(request, ms) {
   }
 }
 
-async function networkFirstNavigation(request) {
+async function cacheFirstNavigation(request) {
   const cache = await caches.open(CACHE_NAME);
+  const cached = (await cache.match(INDEX_URL)) || (await cache.match(START_URL));
+  if (cached) return cached;
   try {
-    const response = await fetch(request);
+    const response = await fetchWithTimeout(request, NAVIGATION_TIMEOUT_MS);
     if (response && response.ok) {
-      cache.put(INDEX_URL, response.clone()).catch(() => {});
+      await cache.put(INDEX_URL, response.clone()).catch(() => {});
       return response;
     }
     throw new Error(`HTTP ${response ? response.status : 'error'}`);
   } catch (error) {
-    const cached = (await cache.match(INDEX_URL)) || (await cache.match(START_URL));
-    return (
-      cached ||
-      new Response('<!doctype html><meta charset="utf-8"><title>Нет сети</title><p>Дневник ещё не сохранён для офлайн-работы. Откройте его один раз с интернетом.</p>', {
-        status: 503,
-        headers: { 'Content-Type': 'text/html; charset=utf-8' }
-      })
-    );
+    return new Response('<!doctype html><meta charset="utf-8"><title>Нет сети</title><p>Дневник ещё не сохранён для офлайн-работы. Откройте его один раз с интернетом.</p>', {
+      status: 503,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' }
+    });
   }
 }
 
 async function networkFirstData(request) {
   const cache = await caches.open(CACHE_NAME);
   try {
-    const response = await fetchWithTimeout(request, 8000);
+    const response = await fetchWithTimeout(request, DATA_FETCH_TIMEOUT_MS);
     if (!response || !response.ok) {
       throw new Error(`HTTP ${response ? response.status : 'error'}`);
     }
     // Копию храним под каноническим URL без ?ts=..., чтобы офлайн-поиск всегда её находил.
-    cache.put(DATA_URL, response.clone()).catch(() => {});
+    await cache.put(DATA_URL, response.clone()).catch(() => {});
     return response;
   } catch (error) {
     const cached = (await cache.match(DATA_URL)) || (await cache.match(request, { ignoreSearch: true }));
@@ -145,7 +152,7 @@ self.addEventListener('fetch', (event) => {
   if (requestUrl.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(networkFirstNavigation(request));
+    event.respondWith(cacheFirstNavigation(request));
     return;
   }
 

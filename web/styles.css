@@ -5217,25 +5217,52 @@ html[data-theme="glass"][data-glass-tone="light"]:not(.has-wallpaper) .backdrop:
   line-height: 1.4;
 }
 
-.grade-subject-term {
+.grade-subject-metric {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 58px;
+  text-align: center;
+}
+
+.grade-subject-metric-label {
+  color: var(--text-3);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.grade-subject-metric-value {
   display: inline-grid;
   place-items: center;
-  min-width: 40px;
-  height: 40px;
-  padding: 0 7px;
-  border-radius: 12px;
+  min-width: 46px;
+  min-height: 32px;
+  padding: 3px 9px;
+  border-radius: 11px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 760;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 
-.grade-subject-term.is-empty {
+.grade-subject-metric-value.is-empty {
   background: var(--surface-soft);
   color: var(--text-3);
   font-weight: 620;
+}
+
+.grade-subject-metric-note {
+  color: var(--text-3);
+  font-size: 10px;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 
 .grade-subject-chevron {
@@ -5279,6 +5306,17 @@ html[data-theme="glass"][data-glass-tone="light"]:not(.has-wallpaper) .backdrop:
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.subject-summary.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.subject-term-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
 .subject-stat {
@@ -5390,10 +5428,15 @@ html[data-theme="glass"][data-glass-tone="light"]:not(.has-wallpaper) .backdrop:
     font-size: 14px;
   }
 
-  .grade-subject-term {
-    min-width: 36px;
-    height: 36px;
-    font-size: 16px;
+  .grade-subject-metric {
+    min-width: 52px;
+  }
+
+  .grade-subject-metric-value {
+    min-width: 42px;
+    min-height: 30px;
+    padding: 3px 7px;
+    font-size: 17px;
   }
 
   .subject-summary {

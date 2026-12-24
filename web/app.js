@@ -1112,12 +1112,13 @@
         let suffix = 2;
         while (used.has(id)) id = `${rawId || 'g'}-${suffix++}`;
         used.add(id);
+        const term = termIdFromRaw(raw.term) || termIdFromRaw(lesson.term) || termForDate(lesson.date);
         items.push({
           id,
           value,
           workType: normalizeWorkType(raw.workType),
           comment: multiLine(raw.comment, 240),
-          term: termIdFromRaw(raw.term)
+          term
         });
       }
     }
@@ -1129,7 +1130,7 @@
           value,
           workType: normalizeWorkType(lesson.workType),
           comment: multiLine(lesson.comment, 240),
-          term: termIdFromRaw(lesson.term)
+          term: termIdFromRaw(lesson.term) || termForDate(lesson.date)
         });
       }
     }
@@ -1263,7 +1264,7 @@
         baseValue: resolved.baseValue,
         edited: resolved.edited,
         added: resolved.added === true,
-        term: resolved.term || termForDate(lesson.date)
+        term: resolved.term || termIdFromRaw(lesson.term) || termForDate(lesson.date)
       });
     }
     return entries;
@@ -1382,7 +1383,7 @@
           baseValue,
           edited: item.edited === true,
           added: item.added === true,
-          term: termIdFromRaw(item.term)
+          term: termIdFromRaw(item.term) || termForDate(item.date)
         });
         subjects.add(subject);
       }
@@ -2060,19 +2061,32 @@
     const termInfo = lookupTermGrade(display, subject, term);
     const termEntries = entries.filter((entry) => entry.term === term);
     const avg = averageForEntries(termEntries);
-    const metaParts = [
-      `Оценка за ${termLabel(term).toLowerCase()}: ${termInfo ? termInfo.value : '—'}`,
-      avg ? `средний за период: ${avg.text} (${avg.count})` : 'средний за период: —'
-    ];
+    const period = termLabel(term).toLowerCase();
+    let termMeta = `За ${period} оценок нет`;
+    if (termInfo) {
+      termMeta = `Итог за ${period}: ${termInfo.value}${termInfo.edited ? ' · изменён локально' : ''}`;
+    } else if (termEntries.length) {
+      termMeta = `Итог за ${period} не указан в termGrades`;
+    } else if (entries.length) {
+      termMeta = `За ${period} оценок нет · всего оценок: ${entries.length}`;
+    }
+    const aria = termInfo
+      ? `итог за ${period} ${termInfo.value}, средний балл ${avg ? avg.text : 'нет'}`
+      : avg
+        ? `итог за ${period} не указан, средний балл ${avg.text} по ${avg.count} ${plural(
+            avg.count,
+            'оценке',
+            'оценкам',
+            'оценкам'
+          )}`
+        : `итог за ${period} не указан, оценок нет`;
     return h(
       'button',
       {
         class: 'grade-subject-card',
         type: 'button',
         dataset: { subjectCard: subject },
-        'aria-label': `${subject}: оценка за ${termLabel(term).toLowerCase()} ${
-          termInfo ? termInfo.value : 'нет данных'
-        }, ${avg ? `средний балл ${avg.text}` : 'среднего балла нет'}. Открыть предмет`,
+        'aria-label': `${subject}: ${aria}. Открыть предмет`,
         onclick: () => openSubjectView(subject)
       },
       h(
@@ -2083,24 +2097,27 @@
           { class: 'grade-subject-name-row' },
           h('span', { class: 'grade-subject-name' }, subject),
           termInfo && termInfo.edited
-            ? h('span', { class: 'grade-local-tag' }, 'Локальная правка')
+            ? h('span', { class: 'grade-local-tag' }, 'Итог изменён')
             : null
         ),
-        h(
-          'span',
-          { class: 'grade-subject-meta' },
-          metaParts.join(' · '),
-          termEntries.length ? '' : ' · оценок за период нет'
-        )
+        h('span', { class: 'grade-subject-meta' }, termMeta)
       ),
       h(
         'span',
-        {
-          class: `grade-subject-term${termInfo ? '' : ' is-empty'}`,
-          title: `Оценка за ${termLabel(term).toLowerCase()}`,
-          'aria-hidden': 'true'
-        },
-        termInfo ? String(termInfo.value) : '—'
+        { class: 'grade-subject-metric', title: `Средний балл за ${period}: ${avg ? avg.text : '—'}` },
+        h('span', { class: 'grade-subject-metric-label' }, 'Средний балл'),
+        h(
+          'span',
+          { class: `grade-subject-metric-value${avg ? '' : ' is-empty'}`, 'aria-hidden': 'true' },
+          avg ? avg.text : '—'
+        ),
+        avg
+          ? h(
+              'span',
+              { class: 'grade-subject-metric-note', 'aria-hidden': 'true' },
+              `${avg.count} ${plural(avg.count, 'оценка', 'оценки', 'оценок')}`
+            )
+          : null
       ),
       h('span', { class: 'grade-subject-chevron', 'aria-hidden': 'true' }, icon('chevronRight'))
     );
@@ -2117,9 +2134,11 @@
     const hasTermGrades =
       Object.keys(display.termGrades || {}).length > 0 || Object.keys(state.termOverrides).length > 0;
     const headerSub = display.entries.length
-      ? `${termLabel(term)}${termAverage ? ` · средний ${termAverage.text} (${termAverage.count})` : ' · оценок за период нет'}${
-          display.entries.length !== termEntries.length ? ` · всего оценок: ${display.entries.length}` : ''
-        }`
+      ? `${termLabel(term)}${
+          termAverage
+            ? ` · средний ${termAverage.text} (${termAverage.count})`
+            : ` · за ${termLabel(term).toLowerCase()} оценок нет`
+        }${display.entries.length !== termEntries.length ? ` · всего оценок: ${display.entries.length}` : ''}`
       : hasTermGrades
         ? 'Оценок за уроки нет — показаны только итоговые оценки за четверть'
         : state.data
@@ -2329,32 +2348,46 @@
       })
     );
 
-    const summary = h(
-      'section',
-      { class: 'subject-summary', 'aria-label': 'Итоги по предмету' },
-      h(
-        'div',
-        { class: 'subject-stat subject-stat-term' },
-        h('p', { class: 'subject-stat-label' }, isAll ? 'Оценка за четверть' : `Оценка за ${termLabel(term).toLowerCase()}`),
+    const period = termLabel(term).toLowerCase();
+    const summaryItems = [];
+    if (isAll) {
+      summaryItems.push(
         h(
-          'p',
-          { class: `subject-stat-value${termInfo ? '' : ' is-empty'}` },
-          termInfo ? String(termInfo.value) : '—'
-        ),
+          'div',
+          { class: 'subject-stat' },
+          h('p', { class: 'subject-stat-label' }, 'Оценок всего'),
+          h(
+            'p',
+            { class: `subject-stat-value${subjectEntries.length ? '' : ' is-empty'}` },
+            subjectEntries.length ? String(subjectEntries.length) : '—'
+          ),
+          h(
+            'p',
+            { class: 'subject-stat-sub' },
+            subjectEntries.length
+              ? `За все четверти · ${subjectEntries.length} ${plural(
+                  subjectEntries.length,
+                  'оценка',
+                  'оценки',
+                  'оценок'
+                )}`
+              : 'Нет оценок в data.json и локальных правках'
+          )
+        )
+      );
+    } else if (termInfo) {
+      summaryItems.push(
         h(
-          'p',
-          { class: 'subject-stat-sub' },
-          isAll
-            ? 'Выберите четверть, чтобы увидеть итоговую оценку'
-            : termInfo
-              ? termInfo.edited
-                ? 'Изменено локально'
-                : 'Из data.json'
-              : 'Нет данных в data.json'
-        ),
-        isAll
-          ? null
-          : state.data
+          'div',
+          { class: 'subject-stat subject-stat-term' },
+          h('p', { class: 'subject-stat-label' }, `Оценка за ${period}`),
+          h('p', { class: 'subject-stat-value' }, String(termInfo.value)),
+          h(
+            'p',
+            { class: 'subject-stat-sub' },
+            termInfo.edited ? 'Изменено локально' : 'Из data.json'
+          ),
+          state.data
             ? h(
                 'button',
                 {
@@ -2362,34 +2395,71 @@
                   type: 'button',
                   onclick: () => openTermGradeSheet(subject, term)
                 },
-                termInfo ? 'Изменить оценку за четверть' : 'Указать оценку за четверть'
+                'Изменить оценку за четверть'
               )
             : null
-      ),
+        )
+      );
+    }
+    summaryItems.push(
       h(
         'div',
         { class: 'subject-stat' },
-        h('p', { class: 'subject-stat-label' }, 'Средний балл'),
+        h(
+          'p',
+          { class: 'subject-stat-label' },
+          isAll ? 'Средний балл за всё время' : `Средний балл за ${period}`
+        ),
         h('p', { class: `subject-stat-value${avg ? '' : ' is-empty'}` }, avg ? avg.text : '—'),
         h(
           'p',
           { class: 'subject-stat-sub' },
           avg
-            ? `${avg.count} ${plural(avg.count, 'оценка', 'оценки', 'оценок')} · ${isAll ? 'за всё время' : termLabel(term).toLowerCase()}`
+            ? `${avg.count} ${plural(avg.count, 'оценка', 'оценки', 'оценок')} · ${
+                isAll ? 'за всё время' : termLabel(term).toLowerCase()
+              }`
             : isAll
               ? 'Нет оценок в data.json'
-              : `Нет оценок за ${termLabel(term).toLowerCase()}`
+              : `За ${period} оценок нет`
         )
       )
+    );
+    const summary = h(
+      'section',
+      {
+        class: `subject-summary${summaryItems.length === 1 ? ' is-single' : ''}`,
+        'aria-label': 'Итоги по предмету'
+      },
+      ...summaryItems
     );
     root.append(summary);
 
     if (!isAll && !termInfo && state.data) {
       root.append(
         h(
-          'p',
-          { class: 'subject-empty-note' },
-          `В data.json нет итоговой оценки за ${termLabel(term).toLowerCase()}. Показан прочерк; при необходимости оценку можно указать локально.`
+          'div',
+          { class: 'subject-term-missing' },
+          h(
+            'p',
+            { class: 'subject-empty-note' },
+            avg
+              ? `Итоговая оценка за ${period} в termGrades не указана — средний балл рассчитан по ${avg.count} ${plural(
+                  avg.count,
+                  'оценке',
+                  'оценкам',
+                  'оценкам'
+                )}.`
+              : `Итоговая оценка за ${period} в termGrades не указана, оценок за этот период нет.`
+          ),
+          h(
+            'button',
+            {
+              class: 'btn btn-secondary btn-small subject-term-edit',
+              type: 'button',
+              onclick: () => openTermGradeSheet(subject, term)
+            },
+            'Указать оценку за четверть'
+          )
         )
       );
     }
@@ -5926,12 +5996,19 @@
 
   // ------------------------------------------------------------------ Загрузка data.json
 
+  const DATA_REFRESH_TIMEOUT_MS = 2800;
+  const DATA_MANUAL_TIMEOUT_MS = 12000;
+  const DATA_CACHE_READ_TIMEOUT_MS = 700;
   let loadInFlight = false;
   let loadSequence = 0;
+  let cacheHydrationInFlight = false;
 
-  function friendlyFetchError(error) {
+  function friendlyFetchError(error, timeoutMs) {
     if (!error) return 'неизвестная ошибка';
-    if (error.name === 'AbortError') return 'data.json не ответил за 15 секунд';
+    if (error.name === 'AbortError') {
+      const seconds = Math.max(1, Math.round((timeoutMs || DATA_REFRESH_TIMEOUT_MS) / 100) / 10);
+      return `data.json не ответил за ${String(seconds).replace('.', ',')} с`;
+    }
     const message = error.message || String(error);
     if (
       message === 'Failed to fetch' ||
@@ -5941,6 +6018,49 @@
       return 'нет соединения или data.json недоступен';
     }
     return message;
+  }
+
+  async function hydrateDataFromCacheStorage() {
+    if (state.data || cacheHydrationInFlight || !('caches' in window) || typeof caches.match !== 'function') {
+      return false;
+    }
+    cacheHydrationInFlight = true;
+    try {
+      const dataUrl = new URL('./data.json', document.baseURI).href;
+      let timer = null;
+      const timeout = new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), DATA_CACHE_READ_TIMEOUT_MS);
+      });
+      const cached = await Promise.race([
+        caches.match(dataUrl, { ignoreSearch: true }).catch(() => null),
+        timeout
+      ]);
+      clearTimeout(timer);
+      if (!cached || !cached.ok || state.data) return false;
+      let raw;
+      try {
+        raw = await cached.json();
+      } catch (_error) {
+        return false;
+      }
+      if (state.data) return false;
+      const prepared = prepareData(raw);
+      if (state.data) return false;
+      state.data = prepared;
+      state.dataOrigin = 'cache';
+      state.remoteFailed = state.online === false;
+      state.lastError = '';
+      syncOverridesWithData();
+      if (!writeJSON(STORAGE_KEYS.data, state.data)) warnStorageOnce();
+      writeJSON(STORAGE_KEYS.origin, state.dataOrigin);
+      refreshGradesCache();
+      render();
+      return true;
+    } catch (_error) {
+      return false;
+    } finally {
+      cacheHydrationInFlight = false;
+    }
   }
 
   async function loadRemoteData(manual = false) {
@@ -5957,9 +6077,10 @@
     let failure = '';
     let controller = null;
     let timer = null;
+    const timeoutMs = manual ? DATA_MANUAL_TIMEOUT_MS : DATA_REFRESH_TIMEOUT_MS;
     try {
       controller = new AbortController();
-      timer = setTimeout(() => controller.abort(), 15000);
+      timer = setTimeout(() => controller.abort(), timeoutMs);
       const response = await fetch(`./data.json?ts=${Date.now()}`, {
         cache: 'no-store',
         signal: controller.signal
@@ -5992,7 +6113,7 @@
     } catch (error) {
       if (seq !== loadSequence) return;
       state.remoteFailed = true;
-      state.lastError = friendlyFetchError(error);
+      state.lastError = friendlyFetchError(error, timeoutMs);
       failure = state.lastError;
     } finally {
       clearTimeout(timer);
@@ -6248,6 +6369,21 @@
     });
   }
 
+  function afterFirstPaint(callback) {
+    let done = false;
+    const run = () => {
+      if (done) return;
+      done = true;
+      window.setTimeout(callback, 0);
+    };
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(run);
+      window.setTimeout(run, 120);
+    } else {
+      run();
+    }
+  }
+
   function init() {
     els.app = document.getElementById('app');
     els.main = document.getElementById('main');
@@ -6330,10 +6466,15 @@
     );
     if (keepImported) state.loading = false;
     render();
-    initWallpaper();
-    initAvatar();
-    if (!keepImported) loadRemoteData(false);
-    registerServiceWorker();
+    afterFirstPaint(() => {
+      if (!state.data) void hydrateDataFromCacheStorage();
+      if (!keepImported) void loadRemoteData(false);
+      registerServiceWorker();
+    });
+    afterFirstPaint(() => {
+      initWallpaper();
+      initAvatar();
+    });
   }
 
   if (document.readyState === 'loading') {
