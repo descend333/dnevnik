@@ -5706,3 +5706,357 @@ html[data-theme="glass"][data-glass-tone="light"]:not(.has-wallpaper) .backdrop:
     padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* ------------------------------------------------------------------ Жидкое стекло: слои, оптическая кромка и глубина */
+
+[data-theme="glass"] {
+  --glass-edge: rgba(255, 255, 255, 0.45);
+  --glass-edge-soft: rgba(255, 255, 255, 0.24);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --glass-highlight-soft: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+
+  --glass-fill-card: rgb(255 255 255 / calc(0.06 + var(--glass-alpha, 0.198) * 0.5));
+  --glass-fill-soft: rgb(255 255 255 / calc(0.02 + var(--glass-alpha, 0.198) * 0.28));
+  --glass-fill-raised: rgb(255 255 255 / calc(0.09 + var(--glass-alpha, 0.198) * 0.56));
+  --glass-fill-chip: rgb(255 255 255 / calc(0.1 + var(--glass-alpha, 0.198) * 0.42));
+  --glass-fill-chip-strong: rgb(255 255 255 / calc(0.15 + var(--glass-alpha, 0.198) * 0.48));
+  --glass-fill-chip-hover: rgb(255 255 255 / calc(0.16 + var(--glass-alpha, 0.198) * 0.5));
+  --glass-fill-chrome: rgb(8 15 30 / calc(0.38 + var(--glass-alpha, 0.198) * 0.5));
+  --glass-fill-chrome-strong: rgb(7 13 27 / calc(0.44 + var(--glass-alpha, 0.198) * 0.52));
+  --glass-fill-overlay: rgb(12 21 40 / calc(0.62 + var(--glass-alpha, 0.198) * 0.48));
+  --glass-fill-hover: rgb(255 255 255 / calc(0.12 + var(--glass-alpha, 0.198) * 0.55));
+  --glass-chip-accent: linear-gradient(145deg, rgba(116, 169, 255, 0.36), rgba(255, 255, 255, 0.12));
+
+  --surface: var(--glass-fill-card);
+  --surface-soft: var(--glass-fill-soft);
+  --surface-hover: var(--glass-fill-hover);
+  --border: var(--glass-edge);
+  --border-strong: rgba(255, 255, 255, 0.58);
+
+  --glass-shadow-card: 0 18px 42px rgba(2, 6, 16, 0.34), 0 2px 8px rgba(2, 6, 16, 0.18), var(--glass-highlight);
+  --glass-shadow-soft: 0 8px 22px rgba(2, 6, 16, 0.22), var(--glass-highlight-soft);
+  --glass-shadow-chip: 0 10px 24px rgba(2, 6, 16, 0.24), var(--glass-highlight);
+  --glass-shadow-chrome: 0 12px 34px rgba(2, 6, 16, 0.34), var(--glass-highlight);
+  --glass-shadow-tabbar: 0 -14px 38px rgba(2, 6, 16, 0.42), var(--glass-highlight);
+
+  --shadow-card: var(--glass-shadow-card);
+  --shadow-nav: var(--glass-shadow-tabbar);
+  --shadow-pop: 0 22px 56px rgba(2, 6, 16, 0.5), var(--glass-highlight);
+  --shadow-sheet: 0 -18px 52px rgba(2, 6, 16, 0.5), var(--glass-highlight);
+  --shadow-segment: var(--glass-shadow-chip);
+
+  --text: #f8fbff;
+  --text-2: rgba(240, 246, 255, 0.92);
+  --text-3: rgba(219, 231, 250, 0.8);
+}
+
+[data-theme="glass"][data-glass-tone="light"] {
+  --glass-edge: rgba(255, 255, 255, 0.45);
+  --glass-edge-soft: rgba(255, 255, 255, 0.3);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --glass-highlight-soft: inset 0 1px 0 rgba(255, 255, 255, 0.48);
+
+  --glass-fill-card: rgb(255 255 255 / calc(0.13 + var(--glass-alpha, 0.198) * 0.64));
+  --glass-fill-soft: rgb(255 255 255 / calc(0.05 + var(--glass-alpha, 0.198) * 0.38));
+  --glass-fill-raised: rgb(255 255 255 / calc(0.19 + var(--glass-alpha, 0.198) * 0.68));
+  --glass-fill-chip: rgb(255 255 255 / calc(0.24 + var(--glass-alpha, 0.198) * 0.46));
+  --glass-fill-chip-strong: rgb(255 255 255 / calc(0.31 + var(--glass-alpha, 0.198) * 0.48));
+  --glass-fill-chip-hover: rgb(255 255 255 / calc(0.36 + var(--glass-alpha, 0.198) * 0.52));
+  --glass-fill-chrome: rgb(239 247 255 / calc(0.26 + var(--glass-alpha, 0.198) * 0.58));
+  --glass-fill-chrome-strong: rgb(238 246 255 / calc(0.31 + var(--glass-alpha, 0.198) * 0.6));
+  --glass-fill-overlay: rgb(246 251 255 / calc(0.64 + var(--glass-alpha, 0.198) * 0.6));
+  --glass-fill-hover: rgb(255 255 255 / calc(0.21 + var(--glass-alpha, 0.198) * 0.66));
+  --glass-chip-accent: linear-gradient(145deg, rgba(255, 255, 255, 0.56), rgba(196, 217, 255, 0.34));
+
+  --bg: #bfd1ee;
+  --surface: var(--glass-fill-card);
+  --surface-soft: var(--glass-fill-soft);
+  --surface-hover: var(--glass-fill-hover);
+  --border: var(--glass-edge);
+  --border-strong: rgba(255, 255, 255, 0.66);
+
+  --glass-shadow-card: 0 18px 40px rgba(37, 57, 104, 0.18), 0 2px 8px rgba(37, 57, 104, 0.08), var(--glass-highlight);
+  --glass-shadow-soft: 0 8px 20px rgba(37, 57, 104, 0.1), var(--glass-highlight-soft);
+  --glass-shadow-chip: 0 10px 22px rgba(37, 57, 104, 0.14), var(--glass-highlight);
+  --glass-shadow-chrome: 0 12px 32px rgba(37, 57, 104, 0.18), var(--glass-highlight);
+  --glass-shadow-tabbar: 0 -14px 36px rgba(37, 57, 104, 0.2), var(--glass-highlight);
+
+  --shadow-card: var(--glass-shadow-card);
+  --shadow-nav: var(--glass-shadow-tabbar);
+  --shadow-pop: 0 22px 52px rgba(37, 57, 104, 0.22), var(--glass-highlight);
+  --shadow-sheet: 0 -18px 48px rgba(37, 57, 104, 0.24), var(--glass-highlight);
+  --shadow-segment: var(--glass-shadow-chip);
+
+  --text: #101a2e;
+  --text-2: #2d3b56;
+  --text-3: #4f5e78;
+
+  --accent: #1f4fd8;
+  --accent-fill: #3f68f8;
+  --accent-fill-hover: #315be0;
+  --accent-fill-pressed: #294fc8;
+  --accent-soft: rgb(45 86 220 / 0.14);
+  --accent-soft-2: rgb(45 86 220 / 0.22);
+  --accent-border: rgb(45 86 220 / 0.38);
+}
+
+/* Глубокий фон под стеклом: насыщенные блики и тёмный контур по краям. */
+[data-theme="glass"] .backdrop {
+  background:
+    radial-gradient(95% 75% at 14% 8%, rgba(32, 104, 255, 0.44) 0%, rgba(32, 104, 255, 0) 60%),
+    radial-gradient(80% 68% at 92% 14%, rgba(146, 85, 255, 0.38) 0%, rgba(146, 85, 255, 0) 64%),
+    radial-gradient(90% 72% at 62% 100%, rgba(0, 183, 214, 0.3) 0%, rgba(0, 183, 214, 0) 66%),
+    linear-gradient(158deg, #071327 0%, #091022 46%, #170f2e 100%);
+}
+
+[data-theme="glass"] .backdrop::before {
+  opacity: 0.92;
+  filter: saturate(132%) contrast(112%);
+}
+
+[data-theme="glass"] .backdrop::after {
+  background: rgb(2 7 18 / calc(var(--glass-veil, 0.2) * 0.58));
+}
+
+[data-theme="glass"][data-glass-tone="light"] .backdrop {
+  background:
+    radial-gradient(92% 74% at 86% 6%, rgba(122, 89, 255, 0.42) 0%, rgba(122, 89, 255, 0) 62%),
+    radial-gradient(92% 76% at 8% 94%, rgba(14, 155, 214, 0.38) 0%, rgba(14, 155, 214, 0) 64%),
+    radial-gradient(80% 66% at 18% 16%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 58%),
+    radial-gradient(120% 100% at 50% 48%, rgba(29, 46, 94, 0) 38%, rgba(29, 46, 94, 0.24) 100%),
+    linear-gradient(155deg, #abc7ef 0%, #c5d6f7 46%, #cebff0 100%);
+}
+
+html[data-theme="glass"][data-glass-tone="light"]:not(.has-wallpaper) .backdrop::before {
+  opacity: 0.92;
+  filter: saturate(135%) contrast(108%);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .backdrop::after {
+  background: rgb(31 49 96 / calc(var(--glass-veil, 0.2) * 0.5));
+}
+
+/* Базовые карточки: самый прозрачный слой с размытием 24 px / 165 %. */
+[data-theme="glass"] :is(.hero, .lesson-card, .event-card, .hw-card, .day-card, .settings-card, .empty-state, .empty-card, .ml-lesson-card, .ml-empty-card, .hw-day-card) {
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 22px) + 2px)) saturate(165%);
+  backdrop-filter: blur(calc(var(--glass-blur, 22px) + 2px)) saturate(165%);
+}
+
+[data-theme="glass"] .hero {
+  border-color: var(--glass-edge);
+  background: linear-gradient(150deg, rgba(116, 169, 255, 0.3), rgba(255, 255, 255, 0.07));
+  box-shadow: var(--glass-shadow-card);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .hero {
+  border-color: var(--glass-edge);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.36), rgba(203, 225, 255, 0.18));
+  box-shadow: var(--glass-shadow-card);
+}
+
+/* Вложенное «Домашнее задание»: тише, прозрачнее и с меньшим размытием. */
+[data-theme="glass"] .ml-hw {
+  border-color: var(--glass-edge-soft);
+  background: var(--glass-fill-soft);
+  box-shadow: var(--glass-shadow-soft);
+  -webkit-backdrop-filter: blur(14px) saturate(148%);
+  backdrop-filter: blur(14px) saturate(148%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 22px) * 0.64)) saturate(148%);
+  backdrop-filter: blur(calc(var(--glass-blur, 22px) * 0.64)) saturate(148%);
+}
+
+/* Кнопки-пилюли: плотнее карточек, но легче нижней панели. */
+[data-theme="glass"] .ml-pill {
+  border-color: var(--glass-edge);
+  background: var(--glass-fill-chip);
+  box-shadow: var(--glass-shadow-chip);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 22px) * 0.82)) saturate(155%);
+  backdrop-filter: blur(calc(var(--glass-blur, 22px) * 0.82)) saturate(155%);
+}
+
+[data-theme="glass"] .ml-pill:hover {
+  background: var(--glass-fill-chip-hover);
+}
+
+[data-theme="glass"] .ml-pill-month {
+  background: var(--glass-fill-chip-strong);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 22px) * 0.9)) saturate(160%);
+  backdrop-filter: blur(calc(var(--glass-blur, 22px) * 0.9)) saturate(160%);
+}
+
+[data-theme="glass"] .ml-pill-month:hover {
+  background: var(--glass-fill-chip-hover);
+}
+
+[data-theme="glass"] .ml-pill-today {
+  background: var(--glass-fill-chip);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 22px) * 0.72)) saturate(150%);
+  backdrop-filter: blur(calc(var(--glass-blur, 22px) * 0.72)) saturate(150%);
+}
+
+[data-theme="glass"] .ml-pill-today.is-current,
+[data-theme="glass"] .ml-pill-icon.is-open {
+  border-color: var(--glass-edge);
+  background: var(--glass-chip-accent);
+  color: var(--accent);
+}
+
+[data-theme="glass"] .ml-pill-today.is-current:hover,
+[data-theme="glass"] .ml-pill-icon.is-open:hover {
+  background: var(--glass-chip-accent);
+}
+
+/* Шапка: 24 px / 165 %, мягкая тень и светлая оптическая кромка. */
+[data-theme="glass"] .topbar {
+  background: var(--glass-fill-chrome);
+  border-bottom-color: var(--glass-edge);
+  box-shadow: var(--glass-shadow-chrome);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 22px) + 2px)) saturate(165%);
+  backdrop-filter: blur(calc(var(--glass-blur, 22px) + 2px)) saturate(165%);
+}
+
+/* Нижний таб-бар: самый плотный и сильнее всего размытый слой. */
+[data-theme="glass"] .tabbar {
+  background: var(--glass-fill-chrome-strong);
+  border-top-color: var(--glass-edge);
+  box-shadow: var(--glass-shadow-tabbar);
+  -webkit-backdrop-filter: blur(30px) saturate(165%);
+  backdrop-filter: blur(30px) saturate(165%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 22px) + 8px)) saturate(165%);
+  backdrop-filter: blur(calc(var(--glass-blur, 22px) + 8px)) saturate(165%);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .topbar {
+  background: var(--glass-fill-chrome);
+  border-bottom-color: var(--glass-edge);
+  box-shadow: var(--glass-shadow-chrome);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .tabbar {
+  background: var(--glass-fill-chrome-strong);
+  border-top-color: var(--glass-edge);
+  box-shadow: var(--glass-shadow-tabbar);
+}
+
+/* Всплывающие слои не просвечивают фоном, но сохраняют стеклянную глубину. */
+[data-theme="glass"] .sheet,
+[data-theme="glass"] .ml-popover {
+  border-color: var(--glass-edge);
+  background: var(--glass-fill-overlay);
+  -webkit-backdrop-filter: blur(30px) saturate(165%);
+  backdrop-filter: blur(30px) saturate(165%);
+}
+
+[data-theme="glass"][data-glass-tone="light"] :is(.sheet, .ml-popover) {
+  border-color: var(--glass-edge);
+  background: var(--glass-fill-overlay);
+}
+
+/* Оценки: плотнее обычных карточек, но без белых непрозрачных плит. */
+[data-theme="glass"]:not([data-glass-tone="light"]) :is(.grade-row, .grade-subject-card, .subject-stat) {
+  border-color: var(--glass-edge);
+  background: var(--glass-fill-raised);
+  box-shadow: var(--glass-shadow-card);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 22px) + 2px)) saturate(165%);
+  backdrop-filter: blur(calc(var(--glass-blur, 22px) + 2px)) saturate(165%);
+}
+
+[data-theme="glass"][data-glass-tone="light"] :is(.grade-row, .grade-subject-card, .subject-stat) {
+  border-color: var(--glass-edge);
+  background: var(--glass-fill-raised);
+  box-shadow: var(--glass-shadow-card);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 22px) + 2px)) saturate(165%);
+  backdrop-filter: blur(calc(var(--glass-blur, 22px) + 2px)) saturate(165%);
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) .grade-subject-card:hover,
+[data-theme="glass"][data-glass-tone="light"] .grade-subject-card:hover {
+  border-color: var(--glass-edge);
+  background: var(--surface-hover);
+}
+
+[data-theme="glass"]:not([data-glass-tone="light"]) :is(.grade-group-head, .grades-view .ml-page-head, .grades-view .segmented) {
+  border-color: var(--glass-edge);
+  background: var(--glass-fill-chip);
+  box-shadow: var(--glass-shadow-soft);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+}
+
+[data-theme="glass"][data-glass-tone="light"] :is(.grade-group-head, .grades-view .ml-page-head, .grades-view .segmented) {
+  border-color: var(--glass-edge);
+  background: var(--glass-fill-chip);
+  box-shadow: var(--glass-shadow-soft);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+}
+
+[data-theme="glass"] .segmented button[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 4px 12px rgba(2, 6, 16, 0.18);
+}
+
+[data-theme="glass"][data-glass-tone="light"] .segmented button[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.58);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 4px 12px rgba(37, 57, 104, 0.12);
+}
+
+/* Без backdrop-filter оставляем плотные поверхности, иначе текст потеряет контраст. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-theme="glass"] {
+    --glass-fill-card: #17253d;
+    --glass-fill-soft: #111d32;
+    --glass-fill-raised: #1b2c48;
+    --glass-fill-chip: #1c2d49;
+    --glass-fill-chip-strong: #223758;
+    --glass-fill-chip-hover: #2a4269;
+    --glass-fill-chrome: #0d172b;
+    --glass-fill-chrome-strong: #0b1426;
+    --glass-fill-overlay: #141f36;
+    --glass-fill-hover: #223552;
+    --glass-chip-accent: linear-gradient(145deg, #294a7c, #1d3558);
+    --surface: #17253d;
+    --surface-soft: #111d32;
+    --surface-hover: #223552;
+    --border: rgba(190, 214, 255, 0.32);
+    --border-strong: rgba(200, 220, 255, 0.48);
+  }
+
+  [data-theme="glass"][data-glass-tone="light"] {
+    --glass-fill-card: #edf3fd;
+    --glass-fill-soft: #e2ebfa;
+    --glass-fill-raised: #f4f8ff;
+    --glass-fill-chip: #f1f6ff;
+    --glass-fill-chip-strong: #fafcff;
+    --glass-fill-chip-hover: #ffffff;
+    --glass-fill-chrome: #e9f1fd;
+    --glass-fill-chrome-strong: #e4eefb;
+    --glass-fill-overlay: #f7faff;
+    --glass-fill-hover: #ffffff;
+    --glass-chip-accent: linear-gradient(145deg, #ffffff, #dbe7ff);
+    --surface: #edf3fd;
+    --surface-soft: #e2ebfa;
+    --surface-hover: #ffffff;
+    --border: rgba(92, 114, 154, 0.28);
+    --border-strong: rgba(92, 114, 154, 0.4);
+  }
+
+  [data-theme="glass"] .hero,
+  [data-theme="glass"][data-glass-tone="light"] .hero {
+    background: var(--glass-fill-card);
+  }
+}
